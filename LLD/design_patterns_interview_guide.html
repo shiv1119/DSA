@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Design Patterns — Machine Coding Interview Guide</title>
+<style>
+:root{
+  --bg:#12141A;
+  --panel:#181B22;
+  --panel2:#1E222B;
+  --line:#2A2F3A;
+  --ink:#E7E9EE;
+  --dim:#8B92A3;
+  --amber:#E8A33D;
+  --cyan:#5FD4D0;
+  --red:#E5636B;
+  --green:#6FCF97;
+  --violet:#B9A6FF;
+  --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --sans: -apple-system, 'Segoe UI', Roboto, 'IBM Plex Sans', Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+.wrap{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{padding:0 20px 18px 20px;border-bottom:1px solid var(--line);margin-bottom:8px;}
+.brand .tag{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;}
+.brand h1{font-size:18px;margin:6px 0 0 0;}
+.catlabel{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;padding:16px 20px 6px 20px;}
+.navitem{display:flex;gap:10px;align-items:center;padding:9px 20px;cursor:pointer;font-size:13px;color:var(--dim);border-left:3px solid transparent;transition:.15s;}
+.navitem:hover{color:var(--ink);background:var(--panel2);}
+.navitem.active{color:var(--ink);border-left-color:var(--amber);background:var(--panel2);font-weight:600;}
+.navitem .letter{font-family:var(--mono);width:20px;height:20px;border-radius:5px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--amber);border:1px solid var(--line);flex-shrink:0;}
+.navitem.active .letter{background:var(--amber);color:#1a1200;}
+main{padding:36px 44px;max-width:940px;}
+.section{display:none;}
+.section.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;text-transform:uppercase;}
+h2{font-size:28px;margin:6px 0 2px 0;}
+.subtitle{color:var(--dim);font-size:14.5px;margin-bottom:22px;}
+.def{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;padding:16px 18px;font-size:14.5px;line-height:1.6;margin-bottom:22px;}
+.usewhen{font-family:var(--mono);font-size:12px;color:var(--violet);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin-bottom:18px;display:inline-block;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tabbtn{font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;}
+.tabbtn.active{color:var(--ink);border-color:var(--amber);background:var(--panel2);}
+.tabpane{display:none;}
+.tabpane.active{display:block;animation:fade .2s ease;}
+pre{background:#0E1015;border:1px solid var(--line);border-radius:9px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.6px;line-height:1.62;margin:0 0 16px 0;}
+pre.bad{border-left:3px solid var(--red);}
+pre.good{border-left:3px solid var(--green);}
+.tag-bad{color:var(--red);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-good{color:var(--green);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.kw{color:#C792EA;}.str{color:#C3E88D;}.com{color:#546072;}.fn{color:#82AAFF;}.cls{color:#FFCB6B;}.num{color:#F78C6C;}
+.trap{background:linear-gradient(180deg,#231A0F,#1c150c);border:1px solid #4a3418;border-radius:9px;padding:16px 18px;margin:18px 0;}
+.trap .head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:700;letter-spacing:1px;margin-bottom:8px;}
+.trap p{margin:6px 0;font-size:13.8px;line-height:1.6;color:#EDD9B5;}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;margin-top:20px;}
+.practice .head{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;font-weight:700;margin-bottom:8px;}
+.practice p{font-size:13.8px;line-height:1.6;color:var(--ink);}
+.reveal{margin-top:10px;}
+.reveal summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 0;}
+.reveal summary:hover{color:var(--ink);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:800px){.grid2{grid-template-columns:1fr;}.wrap{grid-template-columns:1fr;}.side{position:relative;height:auto;}}
+.cheat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px;}
+.cheat h4{margin:0 0 6px 0;font-size:14px;color:var(--amber);}
+.cheat p{margin:0;font-size:13px;color:var(--dim);line-height:1.55;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);}
+th{color:var(--amber);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;}
+td{color:var(--dim);}
+td.pat{color:var(--ink);font-weight:600;}
+footer.foot{padding:20px 20px 4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side" id="side">
+    <div class="brand">
+      <div class="tag">SDE-1 · LLD PREP</div>
+      <h1>Design Patterns</h1>
+    </div>
+    <div class="navitem active" data-section="intro"><span class="letter">i</span>Overview</div>
+
+    <div class="catlabel">Creational</div>
+    <div class="navitem" data-section="singleton"><span class="letter">C</span>Singleton</div>
+    <div class="navitem" data-section="factory"><span class="letter">C</span>Factory Method</div>
+    <div class="navitem" data-section="builder"><span class="letter">C</span>Builder</div>
+
+    <div class="catlabel">Structural</div>
+    <div class="navitem" data-section="adapter"><span class="letter">S</span>Adapter</div>
+    <div class="navitem" data-section="decorator"><span class="letter">S</span>Decorator</div>
+    <div class="navitem" data-section="composite"><span class="letter">S</span>Composite</div>
+    <div class="navitem" data-section="facade"><span class="letter">S</span>Facade</div>
+
+    <div class="catlabel">Behavioral</div>
+    <div class="navitem" data-section="strategy"><span class="letter">B</span>Strategy</div>
+    <div class="navitem" data-section="observer"><span class="letter">B</span>Observer</div>
+    <div class="navitem" data-section="state"><span class="letter">B</span>State</div>
+    <div class="navitem" data-section="command"><span class="letter">B</span>Command</div>
+    <div class="navitem" data-section="chain"><span class="letter">B</span>Chain of Responsibility</div>
+
+    <div class="navitem" data-section="cheat"><span class="letter">✓</span>Cheat Sheet + Map</div>
+  </div>
+
+  <main>
+
+  <!-- INTRO -->
+  <section class="section active" id="sec-intro">
+    <div class="eyebrow">Before you start</div>
+    <h2>11 patterns that cover ~90% of machine coding rounds</h2>
+    <p class="subtitle">Interviewers for Parking Lot, Splitwise, Elevator System, Vending Machine, Tic-Tac-Toe, Logger, Rate Limiter, BookMyShow-style problems test 3-4 of these per interview — almost always the same set.</p>
+    <div class="def">You don't need all 23 GoF patterns for an SDE-1 round. These 11 are the ones that keep appearing because they map directly to real requirements: "different ways to do X" → Strategy, "notify multiple parts of the system" → Observer, "build a complex object step by step" → Builder, "object changes behavior based on status" → State.</div>
+    <div class="grid2">
+      <div class="cheat"><h4>How this guide works</h4><p>Each pattern: definition, "use when" cue, ❌ naive approach, ✅ pattern applied, 🎯 interviewer trap, 💻 practice prompt with hidden solution.</p></div>
+      <div class="cheat"><h4>How to use it</h4><p>Before opening ✅, ask yourself: what requirement change would break the ❌ version? That's usually exactly what the interviewer asks for next.</p></div>
+    </div>
+  </section>
+
+  <!-- SINGLETON -->
+  <section class="section" id="sec-singleton">
+    <div class="eyebrow">Creational</div>
+    <h2>Singleton</h2>
+    <p class="subtitle">Ensure a class has only one instance, with a global access point to it.</p>
+    <div class="usewhen">USE WHEN → shared config, logger, connection pool, ID generator — exactly one instance must exist system-wide</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="singleton-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="singleton-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="singleton-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="singleton-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="singleton-bad">
+      <span class="tag-bad">BAD — nothing stops multiple instances</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Logger</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.logs = []
+
+    <span class="kw">def</span> <span class="fn">log</span>(self, msg):
+        self.logs.append(msg)
+
+<span class="com"># Every part of the code that does Logger() gets a DIFFERENT log list</span>
+logger1 = Logger()
+logger2 = Logger()
+logger1.log(<span class="str">"hello"</span>)
+<span class="kw">print</span>(logger2.logs)  <span class="com"># [] — inconsistent state across the app</span></pre>
+    </div>
+    <div class="tabpane" id="singleton-good">
+      <span class="tag-good">GOOD — thread-safe lazy singleton via __new__</span>
+      <pre class="good"><span class="kw">import</span> threading
+
+<span class="kw">class</span> <span class="cls">Logger</span>:
+    _instance = <span class="kw">None</span>
+    _lock = threading.Lock()
+
+    <span class="kw">def</span> <span class="fn">__new__</span>(cls):
+        <span class="kw">if</span> cls._instance <span class="kw">is</span> <span class="kw">None</span>:
+            <span class="kw">with</span> cls._lock:              <span class="com"># double-checked locking</span>
+                <span class="kw">if</span> cls._instance <span class="kw">is</span> <span class="kw">None</span>:
+                    cls._instance = super().__new__(cls)
+                    cls._instance.logs = []
+        <span class="kw">return</span> cls._instance
+
+    <span class="kw">def</span> <span class="fn">log</span>(self, msg):
+        self.logs.append(msg)
+
+logger1 = Logger()
+logger2 = Logger()
+logger1.log(<span class="str">"hello"</span>)
+<span class="kw">print</span>(logger2.logs)  <span class="com"># ['hello'] — same instance</span>
+<span class="kw">assert</span> logger1 <span class="kw">is</span> logger2</pre>
+    </div>
+    <div class="tabpane" id="singleton-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap 1 — "is this thread-safe?":</b> a naive <code>if cls._instance is None: cls._instance = ...</code> without a lock has a race condition — two threads can both pass the check simultaneously and create two instances. If you don't mention thread-safety unprompted, expect this as a direct follow-up.</p>
+        <p><b>Trap 2 — "isn't Singleton just a global variable in disguise?":</b> good interviewers push on this because it's true — Singletons introduce hidden global state, make unit testing harder (state leaks between tests), and hide dependencies. The strong answer: use it sparingly (loggers, config), and prefer dependency injection everywhere else. Saying "singleton is always fine" is itself a red flag.</p>
+        <p><b>Trap 3 — module-level "singleton":</b> in Python, a module is only ever imported once, so a plain module-level object is already a de-facto singleton. Interviewers sometimes want to hear that you know this simpler alternative exists, not just the classbased version.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="singleton-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Implement a <code>ConfigManager</code> singleton that loads config once and is safely reusable across threads. Then explain out loud: how would you unit test code that depends on it, given the shared global state?</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Testing tip: expose a classmethod like <code>ConfigManager.reset_instance()</code> for test teardown, or better — inject the singleton instance into consumers via constructor (DIP) rather than having every class call <code>ConfigManager()</code> directly. This keeps the single-instance guarantee but avoids hard-coding the dependency everywhere.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FACTORY -->
+  <section class="section" id="sec-factory">
+    <div class="eyebrow">Creational</div>
+    <h2>Factory Method</h2>
+    <p class="subtitle">Delegate object creation to a method instead of calling the constructor directly, so the creation logic can vary.</p>
+    <div class="usewhen">USE WHEN → you need to create one of several related types and the exact type is decided at runtime (parsers, vehicle types, notification channels)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="factory-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="factory-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="factory-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="factory-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="factory-bad">
+      <span class="tag-bad">BAD — client code littered with construction logic</span>
+      <pre class="bad"><span class="kw">def</span> <span class="fn">create_notification</span>(kind):
+    <span class="kw">if</span> kind == <span class="str">"email"</span>:
+        <span class="kw">return</span> EmailNotification()
+    <span class="kw">elif</span> kind == <span class="str">"sms"</span>:
+        <span class="kw">return</span> SMSNotification()
+    <span class="com"># every new channel = editing this function everywhere it's duplicated</span></pre>
+    </div>
+    <div class="tabpane" id="factory-good">
+      <span class="tag-good">GOOD — creation centralized, OCP-friendly via registry</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Notification</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">notify</span>(self, msg): ...
+
+<span class="kw">class</span> <span class="cls">EmailNotification</span>(Notification):
+    <span class="kw">def</span> <span class="fn">notify</span>(self, msg): print(<span class="str">f"Email: {msg}"</span>)
+
+<span class="kw">class</span> <span class="cls">SMSNotification</span>(Notification):
+    <span class="kw">def</span> <span class="fn">notify</span>(self, msg): print(<span class="str">f"SMS: {msg}"</span>)
+
+
+<span class="kw">class</span> <span class="cls">NotificationFactory</span>:
+    _registry = {}
+
+    <span class="kw">@classmethod</span>
+    <span class="kw">def</span> <span class="fn">register</span>(cls, kind, notification_cls):
+        cls._registry[kind] = notification_cls
+
+    <span class="kw">@classmethod</span>
+    <span class="kw">def</span> <span class="fn">create</span>(cls, kind) -> Notification:
+        <span class="kw">if</span> kind <span class="kw">not in</span> cls._registry:
+            <span class="kw">raise</span> ValueError(<span class="str">f"Unknown notification type: {kind}"</span>)
+        <span class="kw">return</span> cls._registry[kind]()
+
+NotificationFactory.register(<span class="str">"email"</span>, EmailNotification)
+NotificationFactory.register(<span class="str">"sms"</span>, SMSNotification)
+
+<span class="com"># New channel? Register it — factory's create() method never changes.</span>
+notifier = NotificationFactory.create(<span class="str">"email"</span>)
+notifier.notify(<span class="str">"Order shipped"</span>)</pre>
+    </div>
+    <div class="tabpane" id="factory-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — Factory hides an OCP violation you didn't fix:</b> a very common half-answer is moving the <code>if/elif</code> from the client into a "factory" function — but it's still an <code>if/elif</code>, just relocated. That still breaks OCP for every new type. The registry/dict-based version above is what actually satisfies OCP: adding a type means one <code>register()</code> call, zero edits to <code>create()</code>.</p>
+        <p><b>Trap — Factory vs Abstract Factory confusion:</b> if asked to clarify, Factory Method creates one product; Abstract Factory creates families of related products (e.g. a <code>UIFactory</code> that produces matching Button + Checkbox + Scrollbar for either "Windows" or "Mac" style). Confusing the two under pressure is a common stumble — know the one-liner difference.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="factory-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Build a <code>VehicleFactory</code> for a Parking Lot system that creates <code>Car</code>, <code>Bike</code>, <code>Truck</code> objects. The interviewer then says "add ElectricCar which also needs a charging flag." Add it without touching the factory's dispatch logic.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Create <code>ElectricCar(Vehicle)</code> with the extra <code>needs_charging</code> attribute, then <code>VehicleFactory.register("electric_car", ElectricCar)</code>. If construction needs extra args, use a small factory function/lambda in the registry instead of the raw class so <code>create()</code> stays uniform.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILDER -->
+  <section class="section" id="sec-builder">
+    <div class="eyebrow">Creational</div>
+    <h2>Builder</h2>
+    <p class="subtitle">Construct a complex object step by step, separating construction from representation.</p>
+    <div class="usewhen">USE WHEN → a constructor would need 6+ params, many of them optional (e.g. Pizza with toppings, HttpRequest with headers/body/params, User profile)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="builder-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="builder-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="builder-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="builder-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="builder-bad">
+      <span class="tag-bad">BAD — telescoping constructor, easy to pass args in wrong order</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Pizza</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, size, cheese=<span class="kw">True</span>, pepperoni=<span class="kw">False</span>,
+                 mushroom=<span class="kw">False</span>, olives=<span class="kw">False</span>, thin_crust=<span class="kw">False</span>,
+                 extra_sauce=<span class="kw">False</span>):
+        <span class="com"># 7 positional/keyword params — error-prone to call, hard to read at call site</span>
+        ...
+
+<span class="com"># p = Pizza("L", True, False, True, False, True, False)  # what does True #3 mean?</span></pre>
+    </div>
+    <div class="tabpane" id="builder-good">
+      <span class="tag-good">GOOD — fluent builder, readable and validated at build()</span>
+      <pre class="good"><span class="kw">class</span> <span class="cls">Pizza</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, builder):
+        self.size = builder.size
+        self.toppings = builder.toppings
+        self.thin_crust = builder.thin_crust
+
+    <span class="kw">def</span> <span class="fn">__repr__</span>(self):
+        <span class="kw">return</span> <span class="str">f"Pizza({self.size}, toppings={self.toppings}, thin_crust={self.thin_crust})"</span>
+
+
+<span class="kw">class</span> <span class="cls">PizzaBuilder</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, size):
+        self.size = size
+        self.toppings = []
+        self.thin_crust = <span class="kw">False</span>
+
+    <span class="kw">def</span> <span class="fn">add_topping</span>(self, topping):
+        self.toppings.append(topping)
+        <span class="kw">return</span> self             <span class="com"># return self enables chaining</span>
+
+    <span class="kw">def</span> <span class="fn">set_thin_crust</span>(self, value=<span class="kw">True</span>):
+        self.thin_crust = value
+        <span class="kw">return</span> self
+
+    <span class="kw">def</span> <span class="fn">build</span>(self) -> Pizza:
+        <span class="kw">if</span> <span class="kw">not</span> self.toppings:
+            <span class="kw">raise</span> ValueError(<span class="str">"Pizza needs at least one topping"</span>)  <span class="com"># validation lives here</span>
+        <span class="kw">return</span> Pizza(self)
+
+pizza = (PizzaBuilder(<span class="str">"L"</span>)
+         .add_topping(<span class="str">"cheese"</span>)
+         .add_topping(<span class="str">"mushroom"</span>)
+         .set_thin_crust()
+         .build())</pre>
+    </div>
+    <div class="tabpane" id="builder-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — "why not just use default arguments?":</b> for a handful of optional params, Python's keyword defaults are genuinely simpler and Builder would be overkill — expect this pushback. The right answer: Builder earns its place when there's validation across multiple fields, step-order matters, or the object is genuinely complex (many optional combinations) — not for a 3-field class.</p>
+        <p><b>Trap — mutable object leak:</b> if <code>build()</code> just returns <code>self</code> or hands out internal mutable lists directly, the caller can mutate the "finished" object afterward. Notice in the good example, <code>Pizza.__init__</code> constructs a fresh object from the builder's state rather than exposing the builder itself.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="builder-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Build a <code>HttpRequestBuilder</code> supporting <code>.set_url()</code>, <code>.add_header()</code>, <code>.set_body()</code>, <code>.set_method()</code>, with <code>build()</code> raising if no URL was set.</p>
+        <details class="reveal"><summary>Reveal solution sketch</summary>
+<pre class="good" style="margin-top:8px;"><span class="kw">class</span> <span class="cls">HttpRequestBuilder</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.url = <span class="kw">None</span>; self.headers = {}; self.body = <span class="kw">None</span>; self.method = <span class="str">"GET"</span>
+
+    <span class="kw">def</span> <span class="fn">set_url</span>(self, url): self.url = url; <span class="kw">return</span> self
+    <span class="kw">def</span> <span class="fn">add_header</span>(self, k, v): self.headers[k] = v; <span class="kw">return</span> self
+    <span class="kw">def</span> <span class="fn">set_body</span>(self, body): self.body = body; <span class="kw">return</span> self
+    <span class="kw">def</span> <span class="fn">set_method</span>(self, method): self.method = method; <span class="kw">return</span> self
+
+    <span class="kw">def</span> <span class="fn">build</span>(self):
+        <span class="kw">if</span> <span class="kw">not</span> self.url:
+            <span class="kw">raise</span> ValueError(<span class="str">"URL is required"</span>)
+        <span class="kw">return</span> {<span class="str">"url"</span>: self.url, <span class="str">"headers"</span>: self.headers, <span class="str">"body"</span>: self.body, <span class="str">"method"</span>: self.method}</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADAPTER -->
+  <section class="section" id="sec-adapter">
+    <div class="eyebrow">Structural</div>
+    <h2>Adapter</h2>
+    <p class="subtitle">Convert the interface of a class into another interface clients expect.</p>
+    <div class="usewhen">USE WHEN → integrating a third-party/legacy class whose interface doesn't match what your system expects, and you can't modify it</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="adapter-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="adapter-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="adapter-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="adapter-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="adapter-bad">
+      <span class="tag-bad">BAD — client code riddled with special-casing for the 3rd-party shape</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">ThirdPartyPaymentGateway</span>:      <span class="com"># you cannot change this class</span>
+    <span class="kw">def</span> <span class="fn">make_payment</span>(self, amount_in_cents, currency_code):
+        print(<span class="str">f"Charged {amount_in_cents} cents {currency_code}"</span>)
+
+<span class="kw">def</span> <span class="fn">checkout</span>(cart_total_dollars):
+    gateway = ThirdPartyPaymentGateway()
+    <span class="com"># every call site has to know the conversion — duplicated everywhere</span>
+    gateway.make_payment(<span class="kw">int</span>(cart_total_dollars * <span class="num">100</span>), <span class="str">"USD"</span>)</pre>
+    </div>
+    <div class="tabpane" id="adapter-good">
+      <span class="tag-good">GOOD — adapter matches your app's expected interface</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">PaymentProcessor</span>(ABC):        <span class="com"># interface your app already codes against</span>
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">pay</span>(self, amount_dollars: float): ...
+
+
+<span class="kw">class</span> <span class="cls">ThirdPartyPaymentGateway</span>:      <span class="com"># unchanged third-party class</span>
+    <span class="kw">def</span> <span class="fn">make_payment</span>(self, amount_in_cents, currency_code):
+        print(<span class="str">f"Charged {amount_in_cents} cents {currency_code}"</span>)
+
+
+<span class="kw">class</span> <span class="cls">PaymentGatewayAdapter</span>(PaymentProcessor):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, gateway: ThirdPartyPaymentGateway):
+        self.gateway = gateway
+
+    <span class="kw">def</span> <span class="fn">pay</span>(self, amount_dollars: float):
+        self.gateway.make_payment(<span class="kw">int</span>(amount_dollars * <span class="num">100</span>), <span class="str">"USD"</span>)  <span class="com"># conversion lives in ONE place</span>
+
+
+<span class="kw">def</span> <span class="fn">checkout</span>(cart_total_dollars, processor: PaymentProcessor):
+    processor.pay(cart_total_dollars)      <span class="com"># checkout no longer knows about cents/currency</span>
+
+checkout(<span class="num">49.99</span>, PaymentGatewayAdapter(ThirdPartyPaymentGateway()))</pre>
+    </div>
+    <div class="tabpane" id="adapter-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — Adapter vs Decorator confusion:</b> both wrap another object, but Adapter <i>changes the interface</i> to match what's expected; Decorator <i>keeps the same interface</i> and adds behavior. Interviewers ask "which one is this?" specifically because candidates blur the two. Ask yourself: is the method signature changing? → Adapter. Same signature, extra behavior? → Decorator.</p>
+        <p><b>Trap — "why not just modify the third-party class?":</b> the correct answer is you often can't (external library, no source access) or shouldn't (violates OCP by editing code you don't own) — Adapter isolates that boundary so a future gateway swap only touches the adapter.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="adapter-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>You have a legacy <code>XMLDataSource.get_data_as_xml()</code> but your new reporting system expects <code>DataSource.get_data_as_json()</code>. Write the adapter.</p>
+        <details class="reveal"><summary>Reveal solution sketch</summary>
+<pre class="good" style="margin-top:8px;"><span class="kw">class</span> <span class="cls">DataSource</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">get_data_as_json</span>(self): ...
+
+<span class="kw">class</span> <span class="cls">XMLDataSourceAdapter</span>(DataSource):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, xml_source: XMLDataSource):
+        self.xml_source = xml_source
+    <span class="kw">def</span> <span class="fn">get_data_as_json</span>(self):
+        xml = self.xml_source.get_data_as_xml()
+        <span class="kw">return</span> convert_xml_to_json(xml)   <span class="com"># conversion isolated here</span></pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECORATOR -->
+  <section class="section" id="sec-decorator">
+    <div class="eyebrow">Structural</div>
+    <h2>Decorator</h2>
+    <p class="subtitle">Attach new behavior to an object dynamically, without altering its class or affecting other instances.</p>
+    <div class="usewhen">USE WHEN → you need optional, stackable add-ons (coffee with milk+sugar, pizza with toppings, text with bold+italic) and subclassing every combination would explode</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="decorator-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="decorator-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="decorator-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="decorator-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="decorator-bad">
+      <span class="tag-bad">BAD — subclass explosion for every combination</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Coffee</span>: ...
+<span class="kw">class</span> <span class="cls">CoffeeWithMilk</span>(Coffee): ...
+<span class="kw">class</span> <span class="cls">CoffeeWithSugar</span>(Coffee): ...
+<span class="kw">class</span> <span class="cls">CoffeeWithMilkAndSugar</span>(Coffee): ...
+<span class="com"># 2 add-ons = 4 classes. 4 add-ons = 16 classes. Doesn't scale.</span></pre>
+    </div>
+    <div class="tabpane" id="decorator-good">
+      <span class="tag-good">GOOD — wrap and stack at runtime, no combinatorial classes</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Coffee</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">cost</span>(self) -> float: ...
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">description</span>(self) -> str: ...
+
+
+<span class="kw">class</span> <span class="cls">SimpleCoffee</span>(Coffee):
+    <span class="kw">def</span> <span class="fn">cost</span>(self): <span class="kw">return</span> <span class="num">2.0</span>
+    <span class="kw">def</span> <span class="fn">description</span>(self): <span class="kw">return</span> <span class="str">"Coffee"</span>
+
+
+<span class="kw">class</span> <span class="cls">CoffeeDecorator</span>(Coffee):        <span class="com"># base decorator — same interface as Coffee</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, wrapped: Coffee):
+        self._wrapped = wrapped
+    <span class="kw">def</span> <span class="fn">cost</span>(self): <span class="kw">return</span> self._wrapped.cost()
+    <span class="kw">def</span> <span class="fn">description</span>(self): <span class="kw">return</span> self._wrapped.description()
+
+
+<span class="kw">class</span> <span class="cls">MilkDecorator</span>(CoffeeDecorator):
+    <span class="kw">def</span> <span class="fn">cost</span>(self): <span class="kw">return</span> self._wrapped.cost() + <span class="num">0.5</span>
+    <span class="kw">def</span> <span class="fn">description</span>(self): <span class="kw">return</span> self._wrapped.description() + <span class="str">" + Milk"</span>
+
+
+<span class="kw">class</span> <span class="cls">SugarDecorator</span>(CoffeeDecorator):
+    <span class="kw">def</span> <span class="fn">cost</span>(self): <span class="kw">return</span> self._wrapped.cost() + <span class="num">0.2</span>
+    <span class="kw">def</span> <span class="fn">description</span>(self): <span class="kw">return</span> self._wrapped.description() + <span class="str">" + Sugar"</span>
+
+
+<span class="com"># Stack any combination at runtime — zero new classes needed:</span>
+order = SugarDecorator(MilkDecorator(SimpleCoffee()))
+print(order.description(), order.cost())   <span class="com"># "Coffee + Milk + Sugar" 2.7</span></pre>
+    </div>
+    <div class="tabpane" id="decorator-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — order-of-wrapping bugs:</b> interviewers may ask "does <code>MilkDecorator(SugarDecorator(coffee))</code> give the same result as the reverse?" For additive cost it does, but if a decorator applies a <i>percentage</i> discount, order changes the result. Be ready to reason about whether your decorators commute.</p>
+        <p><b>Trap — confusing with Inheritance for "is this even needed?":</b> if the interviewer says there are only ever 2 fixed combinations, plain subclassing might be simpler and Decorator is overkill — same "don't over-pattern" caution as everywhere else. The tell that Decorator is justified: the number of combinations grows combinatorially and is decided at runtime.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="decorator-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Model a <code>Pizza</code> with stackable toppings (cheese +₹40, olives +₹30) using Decorator, then have <code>description()</code> list all toppings applied.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Mirror the Coffee example exactly: <code>Pizza</code> ABC with <code>cost()</code>/<code>description()</code>, <code>PlainPizza</code> base, <code>ToppingDecorator</code> base wrapping a <code>Pizza</code>, then <code>CheeseTopping</code> / <code>OliveTopping</code> subclasses adding their price and appending to the description string.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPOSITE -->
+  <section class="section" id="sec-composite">
+    <div class="eyebrow">Structural</div>
+    <h2>Composite</h2>
+    <p class="subtitle">Compose objects into tree structures, then treat individual objects and compositions uniformly.</p>
+    <div class="usewhen">USE WHEN → part-whole hierarchies (file system: files+folders, org chart: employee+manager, UI: widget+container)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="composite-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="composite-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="composite-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="composite-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="composite-bad">
+      <span class="tag-bad">BAD — client must type-check File vs Folder everywhere</span>
+      <pre class="bad"><span class="kw">def</span> <span class="fn">total_size</span>(item):
+    <span class="kw">if</span> <span class="kw">isinstance</span>(item, File):
+        <span class="kw">return</span> item.size
+    <span class="kw">elif</span> <span class="kw">isinstance</span>(item, Folder):
+        <span class="kw">return</span> <span class="kw">sum</span>(total_size(child) <span class="kw">for</span> child <span class="kw">in</span> item.children)
+    <span class="com"># every new operation repeats this isinstance branching</span></pre>
+    </div>
+    <div class="tabpane" id="composite-good">
+      <span class="tag-good">GOOD — uniform interface, recursion is free</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">FileSystemItem</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">size</span>(self) -> int: ...
+
+
+<span class="kw">class</span> <span class="cls">File</span>(FileSystemItem):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, name, size_kb):
+        self.name, self._size = name, size_kb
+    <span class="kw">def</span> <span class="fn">size</span>(self) -> int:
+        <span class="kw">return</span> self._size
+
+
+<span class="kw">class</span> <span class="cls">Folder</span>(FileSystemItem):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, name):
+        self.name = name
+        self.children: <span class="kw">list</span>[FileSystemItem] = []
+
+    <span class="kw">def</span> <span class="fn">add</span>(self, item: FileSystemItem):
+        self.children.append(item)
+
+    <span class="kw">def</span> <span class="fn">size</span>(self) -> int:
+        <span class="kw">return</span> <span class="kw">sum</span>(child.size() <span class="kw">for</span> child <span class="kw">in</span> self.children)   <span class="com"># same interface, recursive</span>
+
+
+root = Folder(<span class="str">"root"</span>)
+root.add(File(<span class="str">"a.txt"</span>, <span class="num">10</span>))
+sub = Folder(<span class="str">"sub"</span>)
+sub.add(File(<span class="str">"b.txt"</span>, <span class="num">20</span>))
+root.add(sub)
+<span class="kw">print</span>(root.size())   <span class="com"># 30 — no isinstance anywhere in client code</span></pre>
+    </div>
+    <div class="tabpane" id="composite-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — the isinstance smell:</b> if you write client code that branches on "is this a File or a Folder," that's the exact signal interviewers watch for. Composite exists to make leaf and container respond to the same method call polymorphically.</p>
+        <p><b>Trap — leaf nodes with container-only methods:</b> don't put <code>add(child)</code> on the shared <code>FileSystemItem</code> interface — a <code>File</code> can't meaningfully support it. Keep <code>add()</code> only on <code>Folder</code>. Putting it on the base interface violates LSP (File would have to raise on add()) — this pattern combines cleanly with ISP/LSP thinking.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="composite-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Model an org chart: <code>Employee</code> (individual contributor) and <code>Manager</code> (has reports, which may themselves be managers). Implement <code>total_headcount()</code> uniformly.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Same shape as the file system: an <code>OrgUnit</code> ABC with <code>headcount()</code>; <code>Employee.headcount()</code> returns 1; <code>Manager.headcount()</code> returns <code>1 + sum(report.headcount() for report in self.reports)</code>. Calling code never checks who's a manager.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FACADE -->
+  <section class="section" id="sec-facade">
+    <div class="eyebrow">Structural</div>
+    <h2>Facade</h2>
+    <p class="subtitle">Provide a simple, unified interface to a complex subsystem of classes.</p>
+    <div class="usewhen">USE WHEN → a workflow touches many subsystems (inventory + payment + shipping + notification for "place order") and callers shouldn't need to know the orchestration order</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="facade-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="facade-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="facade-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="facade-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="facade-bad">
+      <span class="tag-bad">BAD — caller must know every subsystem and the correct order</span>
+      <pre class="bad"><span class="com"># client code, repeated at every call site that places an order</span>
+inventory = InventoryService()
+payment = PaymentService()
+shipping = ShippingService()
+notifier = NotificationService()
+
+<span class="kw">if</span> inventory.check_stock(item_id):
+    payment.charge(user, amount)
+    inventory.reduce_stock(item_id)
+    shipping.schedule(user.address, item_id)
+    notifier.send(user, <span class="str">"Order placed"</span>)
+<span class="com"># any caller who forgets a step or gets the order wrong causes bugs</span></pre>
+    </div>
+    <div class="tabpane" id="facade-good">
+      <span class="tag-good">GOOD — one entry point, orchestration logic lives in one place</span>
+      <pre class="good"><span class="kw">class</span> <span class="cls">OrderFacade</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.inventory = InventoryService()
+        self.payment = PaymentService()
+        self.shipping = ShippingService()
+        self.notifier = NotificationService()
+
+    <span class="kw">def</span> <span class="fn">place_order</span>(self, user, item_id, amount) -> bool:
+        <span class="kw">if</span> <span class="kw">not</span> self.inventory.check_stock(item_id):
+            <span class="kw">return</span> <span class="kw">False</span>
+        self.payment.charge(user, amount)
+        self.inventory.reduce_stock(item_id)
+        self.shipping.schedule(user.address, item_id)
+        self.notifier.send(user, <span class="str">"Order placed"</span>)
+        <span class="kw">return</span> <span class="kw">True</span>
+
+<span class="com"># client code — one call, subsystem details hidden</span>
+order_service = OrderFacade()
+order_service.place_order(current_user, <span class="str">"ITEM123"</span>, <span class="num">499.0</span>)</pre>
+    </div>
+    <div class="tabpane" id="facade-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — "isn't this just a God class now?":</b> a fair pushback. The distinction: Facade doesn't contain business logic itself — it only orchestrates calls to subsystems that already have their own single responsibility. If <code>OrderFacade</code> starts implementing payment logic or stock-checking logic directly instead of delegating, it's stopped being a Facade and become a SRP violation.</p>
+        <p><b>Trap — hiding necessary flexibility:</b> if some callers genuinely need fine-grained control over subsystems (e.g. an admin tool that reduces stock without charging payment), Facade shouldn't be the <i>only</i> way in — the subsystems should still be independently accessible. Facade simplifies the common path, it doesn't have to be the sole path.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="facade-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design a <code>HomeTheaterFacade</code> with one method <code>watch_movie()</code> that internally coordinates <code>Projector</code>, <code>SoundSystem</code>, and <code>StreamingDevice</code> (each with their own multi-step APIs).</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Facade constructor holds instances of all three; <code>watch_movie(title)</code> calls <code>projector.on()</code>, <code>projector.set_input("streaming")</code>, <code>sound_system.on()</code>, <code>sound_system.set_surround_mode()</code>, <code>streaming_device.play(title)</code> — in the correct order, so the caller only ever calls one method.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRATEGY -->
+  <section class="section" id="sec-strategy">
+    <div class="eyebrow">Behavioral</div>
+    <h2>Strategy</h2>
+    <p class="subtitle">Define a family of interchangeable algorithms and select one at runtime.</p>
+    <div class="usewhen">USE WHEN → "different ways to do X" — payment methods, sorting/pricing rules, route calculation, discount logic</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="strategy-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="strategy-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="strategy-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="strategy-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="strategy-bad">
+      <span class="tag-bad">BAD — algorithm choice baked in as a branch</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Cart</span>:
+    <span class="kw">def</span> <span class="fn">checkout</span>(self, amount, method):
+        <span class="kw">if</span> method == <span class="str">"credit_card"</span>:
+            print(<span class="str">f"Charging {amount} to credit card"</span>)
+        <span class="kw">elif</span> method == <span class="str">"upi"</span>:
+            print(<span class="str">f"Charging {amount} via UPI"</span>)
+        <span class="com"># new payment method = editing Cart itself</span></pre>
+    </div>
+    <div class="tabpane" id="strategy-good">
+      <span class="tag-good">GOOD — algorithm swapped in from outside, Cart never changes</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">PaymentStrategy</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">pay</span>(self, amount: float): ...
+
+<span class="kw">class</span> <span class="cls">CreditCardPayment</span>(PaymentStrategy):
+    <span class="kw">def</span> <span class="fn">pay</span>(self, amount): print(<span class="str">f"Charging {amount} to credit card"</span>)
+
+<span class="kw">class</span> <span class="cls">UPIPayment</span>(PaymentStrategy):
+    <span class="kw">def</span> <span class="fn">pay</span>(self, amount): print(<span class="str">f"Charging {amount} via UPI"</span>)
+
+
+<span class="kw">class</span> <span class="cls">Cart</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, payment_strategy: PaymentStrategy):
+        self.payment_strategy = payment_strategy     <span class="com"># injected — swappable at runtime</span>
+
+    <span class="kw">def</span> <span class="fn">checkout</span>(self, amount):
+        self.payment_strategy.pay(amount)
+
+cart = Cart(UPIPayment())
+cart.checkout(<span class="num">500</span>)
+cart.payment_strategy = CreditCardPayment()   <span class="com"># swap strategy at runtime</span>
+cart.checkout(<span class="num">1200</span>)</pre>
+    </div>
+    <div class="tabpane" id="strategy-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — this is the #1 tested pattern, disguised as "different types of X":</b> Parking fee calculation, discount rules, route-finding, sorting criteria — almost any "there are multiple ways to compute/do this" requirement is a Strategy pattern in disguise. If you write an <code>if/elif</code> for it, you've missed the signal.</p>
+        <p><b>Trap — Strategy vs State confusion:</b> both involve swapping behavior via composition and look structurally identical in code. The difference is intent: Strategy is chosen by the <i>client</i> and doesn't change on its own; State is switched by the <i>object itself</i> in response to internal events (e.g. an order transitions from Placed→Shipped automatically). If asked "why not State here," explain who controls the transition.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="strategy-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design parking fee calculation with strategies for <code>HourlyRate</code>, <code>FlatRate</code>, and <code>FreeForFirst30Min</code>. The interviewer then asks for a "weekend flat discount" strategy live.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Define <code>FeeStrategy</code> ABC with <code>calculate(duration_minutes) -> float</code>. Each rule is its own class implementing that one method. "Weekend flat discount" is just another class added to the family — <code>ParkingTicket</code>/<code>ParkingLot</code> code that calls <code>strategy.calculate(...)</code> never changes.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- OBSERVER -->
+  <section class="section" id="sec-observer">
+    <div class="eyebrow">Behavioral</div>
+    <h2>Observer</h2>
+    <p class="subtitle">Define a one-to-many dependency so that when one object changes state, all its dependents are notified automatically.</p>
+    <div class="usewhen">USE WHEN → multiple parts of the system must react to an event (stock price change, order status update, new YouTube video from a channel)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="observer-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="observer-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="observer-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="observer-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="observer-bad">
+      <span class="tag-bad">BAD — publisher hard-codes every subscriber it knows about</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">StockTicker</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.mobile_app = MobileApp()
+        self.email_service = EmailService()
+
+    <span class="kw">def</span> <span class="fn">set_price</span>(self, price):
+        self.mobile_app.update(price)      <span class="com"># adding a new subscriber = editing this class</span>
+        self.email_service.update(price)</pre>
+    </div>
+    <div class="tabpane" id="observer-good">
+      <span class="tag-good">GOOD — publisher knows only the Observer interface</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Observer</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">update</span>(self, price: float): ...
+
+<span class="kw">class</span> <span class="cls">MobileAppObserver</span>(Observer):
+    <span class="kw">def</span> <span class="fn">update</span>(self, price): print(<span class="str">f"[App] price is now {price}"</span>)
+
+<span class="kw">class</span> <span class="cls">EmailObserver</span>(Observer):
+    <span class="kw">def</span> <span class="fn">update</span>(self, price): print(<span class="str">f"[Email] price is now {price}"</span>)
+
+
+<span class="kw">class</span> <span class="cls">StockTicker</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self._observers: <span class="kw">list</span>[Observer] = []
+        self._price = <span class="num">0</span>
+
+    <span class="kw">def</span> <span class="fn">subscribe</span>(self, observer: Observer):
+        self._observers.append(observer)
+
+    <span class="kw">def</span> <span class="fn">unsubscribe</span>(self, observer: Observer):
+        self._observers.remove(observer)
+
+    <span class="kw">def</span> <span class="fn">set_price</span>(self, price):
+        self._price = price
+        <span class="kw">for</span> observer <span class="kw">in</span> self._observers:      <span class="com"># notify without knowing concrete types</span>
+            observer.update(price)
+
+ticker = StockTicker()
+ticker.subscribe(MobileAppObserver())
+ticker.subscribe(EmailObserver())
+ticker.set_price(<span class="num">142.5</span>)</pre>
+    </div>
+    <div class="tabpane" id="observer-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — mutating the observer list while iterating:</b> if an observer's <code>update()</code> calls <code>unsubscribe()</code> on itself, iterating over the live <code>self._observers</code> list while modifying it causes skipped elements or a crash. Correct fix: iterate over a copy, e.g. <code>for observer in list(self._observers):</code>. This is a very commonly injected bug-hunt.</p>
+        <p><b>Trap — memory leaks from forgotten unsubscribe:</b> if observers are never removed (e.g. a UI element that got destroyed but stayed subscribed), the subject keeps calling into dead objects. Mentioning explicit <code>unsubscribe()</code>/weak references shows production awareness.</p>
+        <p><b>Trap — push vs pull:</b> the example "pushes" the full price to every observer. Ask whether all observers need the same data — if not, "pull" style (<code>update(self, subject)</code> and observer reads what it needs from <code>subject</code>) is more flexible and is a common follow-up question.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="observer-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design a <code>YouTubeChannel</code> (subject) that notifies <code>Subscriber</code> observers when a new video is uploaded. Handle the "unsubscribe during notification" edge case explicitly.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Same shape as StockTicker. For the edge case: in <code>notify_subscribers()</code>, iterate <code>for sub in list(self._subscribers):</code> — a snapshot copy — so a subscriber unsubscribing mid-loop doesn't corrupt iteration.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATE -->
+  <section class="section" id="sec-state">
+    <div class="eyebrow">Behavioral</div>
+    <h2>State</h2>
+    <p class="subtitle">Let an object alter its behavior when its internal state changes — appears as if the object changed class.</p>
+    <div class="usewhen">USE WHEN → behavior depends on a status/state field, and that status has legal transitions (Order: Placed→Shipped→Delivered, Traffic Light, Vending Machine, Media Player)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="state-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="state-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="state-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="state-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="state-bad">
+      <span class="tag-bad">BAD — giant conditional on a status string, illegal transitions possible</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Order</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.status = <span class="str">"placed"</span>
+
+    <span class="kw">def</span> <span class="fn">next</span>(self):
+        <span class="kw">if</span> self.status == <span class="str">"placed"</span>:
+            self.status = <span class="str">"shipped"</span>
+        <span class="kw">elif</span> self.status == <span class="str">"shipped"</span>:
+            self.status = <span class="str">"delivered"</span>
+        <span class="kw">elif</span> self.status == <span class="str">"delivered"</span>:
+            <span class="kw">pass</span>  <span class="com"># nothing stops calling cancel() after delivery elsewhere in the code</span></pre>
+    </div>
+    <div class="tabpane" id="state-good">
+      <span class="tag-good">GOOD — each state owns its own legal transitions</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">OrderState</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">next</span>(self, order): ...
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">cancel</span>(self, order): ...
+
+
+<span class="kw">class</span> <span class="cls">PlacedState</span>(OrderState):
+    <span class="kw">def</span> <span class="fn">next</span>(self, order): order.state = ShippedState()
+    <span class="kw">def</span> <span class="fn">cancel</span>(self, order): order.state = CancelledState()
+
+
+<span class="kw">class</span> <span class="cls">ShippedState</span>(OrderState):
+    <span class="kw">def</span> <span class="fn">next</span>(self, order): order.state = DeliveredState()
+    <span class="kw">def</span> <span class="fn">cancel</span>(self, order):
+        <span class="kw">raise</span> ValueError(<span class="str">"Cannot cancel — already shipped"</span>)   <span class="com"># invalid transition blocked HERE</span>
+
+
+<span class="kw">class</span> <span class="cls">DeliveredState</span>(OrderState):
+    <span class="kw">def</span> <span class="fn">next</span>(self, order):
+        <span class="kw">raise</span> ValueError(<span class="str">"Order already delivered"</span>)
+    <span class="kw">def</span> <span class="fn">cancel</span>(self, order):
+        <span class="kw">raise</span> ValueError(<span class="str">"Cannot cancel — already delivered"</span>)
+
+
+<span class="kw">class</span> <span class="cls">CancelledState</span>(OrderState):
+    <span class="kw">def</span> <span class="fn">next</span>(self, order):
+        <span class="kw">raise</span> ValueError(<span class="str">"Order is cancelled"</span>)
+    <span class="kw">def</span> <span class="fn">cancel</span>(self, order):
+        <span class="kw">raise</span> ValueError(<span class="str">"Already cancelled"</span>)
+
+
+<span class="kw">class</span> <span class="cls">Order</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.state: OrderState = PlacedState()
+
+    <span class="kw">def</span> <span class="fn">next</span>(self): self.state.next(self)
+    <span class="kw">def</span> <span class="fn">cancel</span>(self): self.state.cancel(self)</pre>
+    </div>
+    <div class="tabpane" id="state-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — this is the #1 way "Vending Machine" and "Traffic Light" problems are graded:</b> if your <code>VendingMachine</code> has a single <code>status</code> string field and a big <code>if/elif</code> checking it before every action, that's exactly the naive version. The interviewer's real test is: "what happens if I call <code>dispense()</code> before <code>insert_coin()</code>?" — with State, the wrong state object simply doesn't allow it or raises meaningfully; with a flat conditional, it's easy to miss a guard.</p>
+        <p><b>Trap — State vs Strategy, again:</b> same code shape, different intent — worth restating here because interviewers deliberately test if you can articulate it: State changes itself in response to events; Strategy is set once by the client and doesn't self-transition.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="state-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Model a <code>VendingMachine</code> with states <code>Idle</code> → <code>HasCoin</code> → <code>Dispensing</code>. <code>select_item()</code> should only work in <code>HasCoin</code> state; calling it in <code>Idle</code> should fail clearly.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Each state class implements <code>insert_coin()</code>, <code>select_item()</code>, <code>dispense()</code> — most raising/no-op in states where they're invalid. <code>IdleState.select_item()</code> raises "insert coin first"; <code>HasCoinState.select_item()</code> transitions to <code>DispensingState</code>. The machine delegates every call to <code>self.state</code>.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMAND -->
+  <section class="section" id="sec-command">
+    <div class="eyebrow">Behavioral</div>
+    <h2>Command</h2>
+    <p class="subtitle">Encapsulate a request as an object, so you can parameterize, queue, log, or undo it.</p>
+    <div class="usewhen">USE WHEN → you need undo/redo, action queues/history, or to decouple "what triggers an action" from "what the action does" (remote control buttons, text editor undo, task scheduling)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="command-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="command-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="command-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="command-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="command-bad">
+      <span class="tag-bad">BAD — invoker directly calls receiver methods, no undo, no history</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">RemoteControl</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, light):
+        self.light = light
+
+    <span class="kw">def</span> <span class="fn">press_button</span>(self):
+        self.light.turn_on()     <span class="com"># hard-wired to ONE action, no undo, no logging, no queueing</span></pre>
+    </div>
+    <div class="tabpane" id="command-good">
+      <span class="tag-good">GOOD — action is an object; supports undo and history</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Command</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">execute</span>(self): ...
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">undo</span>(self): ...
+
+
+<span class="kw">class</span> <span class="cls">Light</span>:
+    <span class="kw">def</span> <span class="fn">turn_on</span>(self): print(<span class="str">"Light ON"</span>)
+    <span class="kw">def</span> <span class="fn">turn_off</span>(self): print(<span class="str">"Light OFF"</span>)
+
+
+<span class="kw">class</span> <span class="cls">TurnOnCommand</span>(Command):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, light: Light):
+        self.light = light
+    <span class="kw">def</span> <span class="fn">execute</span>(self): self.light.turn_on()
+    <span class="kw">def</span> <span class="fn">undo</span>(self): self.light.turn_off()
+
+
+<span class="kw">class</span> <span class="cls">RemoteControl</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self._history: <span class="kw">list</span>[Command] = []
+
+    <span class="kw">def</span> <span class="fn">press_button</span>(self, command: Command):
+        command.execute()
+        self._history.append(command)     <span class="com"># history enables undo/redo/logging for free</span>
+
+    <span class="kw">def</span> <span class="fn">press_undo</span>(self):
+        <span class="kw">if</span> self._history:
+            self._history.pop().undo()
+
+remote = RemoteControl()
+remote.press_button(TurnOnCommand(Light()))
+remote.press_undo()      <span class="com"># Light OFF</span></pre>
+    </div>
+    <div class="tabpane" id="command-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — "add undo" as a live follow-up:</b> a common pattern in remote-control / text-editor machine coding problems: you build the basic action dispatch, then the interviewer says "now support undo." If actions were plain method calls instead of Command objects, there's no clean way to retrofit undo — you'd need to bolt on ad-hoc history tracking. Building Command from the start avoids the scramble.</p>
+        <p><b>Trap — undo() not being a true inverse:</b> a subtle bug candidates introduce is an <code>undo()</code> that doesn't restore full previous state (e.g. undoing a "set brightness to 80" command by hardcoding "set to 0" instead of remembering the previous value). Store enough state in the command object to truly reverse the action.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="command-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design a simple text editor's <code>InsertTextCommand</code> and <code>DeleteTextCommand</code>, plus an <code>UndoManager</code> that can undo the last N actions in order.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Each command stores what it needs to reverse itself: <code>InsertTextCommand</code> stores the inserted text + position so <code>undo()</code> can delete exactly that range; <code>DeleteTextCommand</code> stores the deleted text so <code>undo()</code> can re-insert it. <code>UndoManager</code> is just a stack (Python list used as a stack) of executed commands, popping and calling <code>.undo()</code>.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAIN -->
+  <section class="section" id="sec-chain">
+    <div class="eyebrow">Behavioral</div>
+    <h2>Chain of Responsibility</h2>
+    <p class="subtitle">Pass a request along a chain of handlers until one handles it.</p>
+    <div class="usewhen">USE WHEN → a request should be handled by one of several possible handlers, decided at runtime, without the sender knowing which (approval workflows, middleware, logging levels, support ticket escalation)</div>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="chain-bad">❌ Naive</button>
+      <button class="tabbtn" data-pane="chain-good">✅ Pattern</button>
+      <button class="tabbtn" data-pane="chain-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="chain-practice">💻 Practice</button>
+    </div>
+    <div class="tabpane active" id="chain-bad">
+      <span class="tag-bad">BAD — a single method knows every approval level</span>
+      <pre class="bad"><span class="kw">def</span> <span class="fn">approve_expense</span>(amount):
+    <span class="kw">if</span> amount <= <span class="num">1000</span>:
+        print(<span class="str">"Approved by Team Lead"</span>)
+    <span class="kw">elif</span> amount <= <span class="num">10000</span>:
+        print(<span class="str">"Approved by Manager"</span>)
+    <span class="kw">elif</span> amount <= <span class="num">100000</span>:
+        print(<span class="str">"Approved by Director"</span>)
+    <span class="com"># new approval level = editing this function; hard to reorder/reuse handlers</span></pre>
+    </div>
+    <div class="tabpane" id="chain-good">
+      <span class="tag-good">GOOD — each handler decides: handle it, or pass it on</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Approver</span>(ABC):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self._next: Approver | <span class="kw">None</span> = <span class="kw">None</span>
+
+    <span class="kw">def</span> <span class="fn">set_next</span>(self, approver: <span class="str">"Approver"</span>) -> <span class="str">"Approver"</span>:
+        self._next = approver
+        <span class="kw">return</span> approver          <span class="com"># enables chaining: a.set_next(b).set_next(c)</span>
+
+    <span class="kw">def</span> <span class="fn">handle</span>(self, amount: float):
+        <span class="kw">if</span> self._can_approve(amount):
+            print(<span class="str">f"{self.__class__.__name__} approved {amount}"</span>)
+        <span class="kw">elif</span> self._next:
+            self._next.handle(amount)      <span class="com"># pass down the chain</span>
+        <span class="kw">else</span>:
+            print(<span class="str">"No approver available for this amount"</span>)
+
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">_can_approve</span>(self, amount) -> bool: ...
+
+
+<span class="kw">class</span> <span class="cls">TeamLead</span>(Approver):
+    <span class="kw">def</span> <span class="fn">_can_approve</span>(self, amount): <span class="kw">return</span> amount <= <span class="num">1000</span>
+
+<span class="kw">class</span> <span class="cls">Manager</span>(Approver):
+    <span class="kw">def</span> <span class="fn">_can_approve</span>(self, amount): <span class="kw">return</span> amount <= <span class="num">10000</span>
+
+<span class="kw">class</span> <span class="cls">Director</span>(Approver):
+    <span class="kw">def</span> <span class="fn">_can_approve</span>(self, amount): <span class="kw">return</span> amount <= <span class="num">100000</span>
+
+
+lead, manager, director = TeamLead(), Manager(), Director()
+lead.set_next(manager).set_next(director)
+lead.handle(<span class="num">5000</span>)   <span class="com"># passed to Manager, approved there</span></pre>
+    </div>
+    <div class="tabpane" id="chain-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — infinite loop / no terminal handler:</b> if the chain is built circularly, or the last handler doesn't check <code>self._next is None</code> before forwarding, requests that no one can handle either crash or loop. Always have a defined terminal behavior (reject/log/raise).</p>
+        <p><b>Trap — Chain of Responsibility vs Decorator confusion:</b> both link objects in a sequence, but Decorator's whole chain always executes (each layer adds behavior); Chain of Responsibility stops as soon as one handler takes it. If asked to distinguish: "does every link in the chain always run?" — no → Chain of Responsibility; yes → Decorator.</p>
+      </div>
+    </div>
+    <div class="tabpane" id="chain-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Build a logging system with handlers <code>InfoLogger</code> → <code>WarningLogger</code> → <code>ErrorLogger</code>, where each level also logs everything below its own severity (a slightly different variant — multiple handlers can act, not just one).</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Change <code>handle()</code> so a handler that qualifies both processes AND still forwards to <code>self._next</code> (instead of stopping). This is a legitimate variant of the pattern — clarify with the interviewer whether they want "first handler wins" or "all qualifying handlers act," since both show up in real systems (middleware chains are usually the latter).</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section class="section" id="sec-cheat">
+    <div class="eyebrow">Quick recall — 60 seconds before you go in</div>
+    <h2>Cheat Sheet + Requirement-to-Pattern Map</h2>
+    <table>
+      <tr><th>If the requirement says…</th><th>Reach for</th></tr>
+      <tr><td>"Only one instance should ever exist" (config, logger)</td><td class="pat">Singleton</td></tr>
+      <tr><td>"Create one of several related types at runtime"</td><td class="pat">Factory Method</td></tr>
+      <tr><td>"Object has many optional fields / complex construction"</td><td class="pat">Builder</td></tr>
+      <tr><td>"Integrate this external/legacy interface as-is"</td><td class="pat">Adapter</td></tr>
+      <tr><td>"Stack optional add-ons dynamically"</td><td class="pat">Decorator</td></tr>
+      <tr><td>"Tree of individual items + groups, treat uniformly"</td><td class="pat">Composite</td></tr>
+      <tr><td>"One simple call should orchestrate many subsystems"</td><td class="pat">Facade</td></tr>
+      <tr><td>"There are multiple ways/algorithms to do X"</td><td class="pat">Strategy</td></tr>
+      <tr><td>"Notify many parts of the system on an event"</td><td class="pat">Observer</td></tr>
+      <tr><td>"Behavior changes based on internal status/lifecycle"</td><td class="pat">State</td></tr>
+      <tr><td>"Need undo/redo, queueing, or action history"</td><td class="pat">Command</td></tr>
+      <tr><td>"Request should be handled by one of several handlers"</td><td class="pat">Chain of Responsibility</td></tr>
+    </table>
+    <div class="def" style="margin-top:22px;">
+      <b>Meta-trap across all patterns:</b> interviewers rarely ask "which pattern is this?" directly. They give you a requirement, watch what you build, then add a follow-up requirement designed to break naive designs. The pattern name matters less than recognizing the <i>shape</i> of the requirement — "multiple ways to do X" → Strategy, before you've consciously labeled it.
+    </div>
+    <div class="cheat" style="margin-top:16px;"><h4>Commonly confused pairs — know the one-line distinction</h4><p><b>Strategy vs State:</b> who decides the swap — client (Strategy) or the object itself (State).<br><b>Adapter vs Decorator:</b> does the interface change (Adapter) or stay the same with added behavior (Decorator).<br><b>Decorator vs Chain of Responsibility:</b> does every link always run (Decorator) or does it stop at the first handler (Chain).<br><b>Factory Method vs Abstract Factory:</b> one product (Factory Method) vs a family of related products (Abstract Factory).</p></div>
+  </section>
+
+  <footer class="foot"></footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click',()=>{
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('sec-'+item.dataset.section).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+document.querySelectorAll('.tabs').forEach(tabgroup=>{
+  tabgroup.querySelectorAll('.tabbtn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const parent = btn.closest('.section');
+      tabgroup.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+      parent.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      parent.querySelector('#'+btn.dataset.pane).classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOLID — Machine Coding Interview Guide</title>
+<style>
+:root{
+  --bg:#12141A;
+  --panel:#181B22;
+  --panel2:#1E222B;
+  --line:#2A2F3A;
+  --ink:#E7E9EE;
+  --dim:#8B92A3;
+  --amber:#E8A33D;
+  --cyan:#5FD4D0;
+  --red:#E5636B;
+  --green:#6FCF97;
+  --mono: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --sans: -apple-system, 'Segoe UI', Roboto, 'IBM Plex Sans', Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+.wrap{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{padding:0 20px 18px 20px;border-bottom:1px solid var(--line);margin-bottom:10px;}
+.brand .tag{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;}
+.brand h1{font-size:18px;margin:6px 0 0 0;}
+.navitem{display:flex;gap:10px;align-items:center;padding:11px 20px;cursor:pointer;font-size:13.5px;color:var(--dim);border-left:3px solid transparent;transition:.15s;}
+.navitem:hover{color:var(--ink);background:var(--panel2);}
+.navitem.active{color:var(--ink);border-left-color:var(--amber);background:var(--panel2);font-weight:600;}
+.navitem .letter{font-family:var(--mono);width:20px;height:20px;border-radius:5px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--amber);border:1px solid var(--line);flex-shrink:0;}
+.navitem.active .letter{background:var(--amber);color:#1a1200;}
+main{padding:36px 44px;max-width:920px;}
+.section{display:none;}
+.section.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;text-transform:uppercase;}
+h2{font-size:28px;margin:6px 0 2px 0;}
+.subtitle{color:var(--dim);font-size:14.5px;margin-bottom:22px;}
+.def{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;padding:16px 18px;font-size:14.5px;line-height:1.6;margin-bottom:22px;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tabbtn{font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;}
+.tabbtn.active{color:var(--ink);border-color:var(--amber);background:var(--panel2);}
+.tabpane{display:none;}
+.tabpane.active{display:block;animation:fade .2s ease;}
+pre{background:#0E1015;border:1px solid var(--line);border-radius:9px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.65;margin:0 0 16px 0;}
+pre.bad{border-left:3px solid var(--red);}
+pre.good{border-left:3px solid var(--green);}
+.tag-bad{color:var(--red);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-good{color:var(--green);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.kw{color:#C792EA;}.str{color:#C3E88D;}.com{color:#546072;}.fn{color:#82AAFF;}.cls{color:#FFCB6B;}.num{color:#F78C6C;}
+.trap{background:linear-gradient(180deg,#231A0F,#1c150c);border:1px solid #4a3418;border-radius:9px;padding:16px 18px;margin:18px 0;}
+.trap .head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:700;letter-spacing:1px;margin-bottom:8px;}
+.trap p{margin:6px 0;font-size:13.8px;line-height:1.6;color:#EDD9B5;}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;margin-top:20px;}
+.practice .head{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;font-weight:700;margin-bottom:8px;}
+.practice p{font-size:13.8px;line-height:1.6;color:var(--ink);}
+.reveal{margin-top:10px;}
+.reveal summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 0;}
+.reveal summary:hover{color:var(--ink);}
+.pill{display:inline-block;font-family:var(--mono);font-size:10.5px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--dim);margin-right:6px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:800px){.grid2{grid-template-columns:1fr;}.wrap{grid-template-columns:1fr;}.side{position:relative;height:auto;}}
+.cheat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px;}
+.cheat h4{margin:0 0 6px 0;font-size:14px;color:var(--amber);}
+.cheat p{margin:0;font-size:13px;color:var(--dim);line-height:1.55;}
+.progress{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:auto;padding:16px 20px;border-top:1px solid var(--line);}
+footer.foot{padding:20px 20px 4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side" id="side">
+    <div class="brand">
+      <div class="tag">SDE-1 · LLD PREP</div>
+      <h1>SOLID Principles</h1>
+    </div>
+    <div class="navitem active" data-section="intro"><span class="letter">i</span>Overview</div>
+    <div class="navitem" data-section="s"><span class="letter">S</span>Single Responsibility</div>
+    <div class="navitem" data-section="o"><span class="letter">O</span>Open/Closed</div>
+    <div class="navitem" data-section="l"><span class="letter">L</span>Liskov Substitution</div>
+    <div class="navitem" data-section="i2"><span class="letter">I</span>Interface Segregation</div>
+    <div class="navitem" data-section="d"><span class="letter">D</span>Dependency Inversion</div>
+    <div class="navitem" data-section="cheat"><span class="letter">✓</span>Interview Cheat Sheet</div>
+    <div class="progress">Next up: Design Patterns →</div>
+  </div>
+
+  <main>
+
+  <!-- INTRO -->
+  <section class="section active" id="sec-intro">
+    <div class="eyebrow">Before you start</div>
+    <h2>Why SOLID matters in machine coding rounds</h2>
+    <p class="subtitle">You have 45–60 minutes to design something like "Parking Lot" or "Splitwise". Interviewers rarely say "apply SOLID" — they watch whether your <em>second</em> requirement change breaks your class structure. That's the real test.</p>
+    <div class="def">
+      In a machine coding round, SOLID isn't theory to recite — it's the difference between a class you can extend in 2 lines when the interviewer adds a requirement, versus one you have to rewrite. Interviewers deliberately add follow-up requirements mid-interview specifically to see this.
+    </div>
+    <div class="grid2">
+      <div class="cheat"><h4>How this guide works</h4><p>Each principle has: a plain-English definition, a ❌ violation, a ✅ fix, an interviewer-trap callout, and a practice prompt with a hidden solution — try it yourself before revealing.</p></div>
+      <div class="cheat"><h4>How to actually use it</h4><p>Don't just read the good code. Read the bad code first, predict the trap, then check. Recognition under pressure is the skill being tested, not memorization.</p></div>
+    </div>
+  </section>
+
+  <!-- SRP -->
+  <section class="section" id="sec-s">
+    <div class="eyebrow">Principle 1 of 5</div>
+    <h2>S — Single Responsibility Principle</h2>
+    <p class="subtitle">A class should have only one reason to change.</p>
+    <div class="def">Not "one method" — <b>one axis of change</b>. If a class mixes business logic with persistence, formatting, or notification logic, a change to any one of those forces you to touch a class that has nothing to do with it.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="s-bad">❌ Violation</button>
+      <button class="tabbtn" data-pane="s-good">✅ Fixed</button>
+      <button class="tabbtn" data-pane="s-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="s-practice">💻 Practice</button>
+    </div>
+
+    <div class="tabpane active" id="s-bad">
+      <span class="tag-bad">BAD — 3 responsibilities in one class</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Employee</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    <span class="kw">def</span> <span class="fn">calculate_pay</span>(self):          <span class="com"># business logic</span>
+        <span class="kw">return</span> self.salary * <span class="num">0.9</span>   <span class="com"># tax deduction</span>
+
+    <span class="kw">def</span> <span class="fn">save_to_db</span>(self):             <span class="com"># persistence — different reason to change</span>
+        db.execute(<span class="str">f"INSERT INTO employees VALUES ({self.name})"</span>)
+
+    <span class="kw">def</span> <span class="fn">print_payslip</span>(self):          <span class="com"># presentation — yet another reason to change</span>
+        print(<span class="str">f"Payslip for {self.name}: {self.calculate_pay()}"</span>)</pre>
+    </div>
+
+    <div class="tabpane" id="s-good">
+      <span class="tag-good">GOOD — each class owns exactly one concern</span>
+      <pre class="good"><span class="kw">class</span> <span class="cls">Employee</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, name: str, salary: float):
+        self.name = name
+        self.salary = salary
+
+
+<span class="kw">class</span> <span class="cls">PayCalculator</span>:
+    <span class="kw">def</span> <span class="fn">calculate_pay</span>(self, employee: Employee) -> float:
+        <span class="kw">return</span> employee.salary * <span class="num">0.9</span>
+
+
+<span class="kw">class</span> <span class="cls">EmployeeRepository</span>:
+    <span class="kw">def</span> <span class="fn">save</span>(self, employee: Employee) -> <span class="kw">None</span>:
+        db.execute(<span class="str">f"INSERT INTO employees VALUES ({employee.name})"</span>)
+
+
+<span class="kw">class</span> <span class="cls">PayslipPrinter</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, calculator: PayCalculator):
+        self.calculator = calculator
+
+    <span class="kw">def</span> <span class="fn">print_payslip</span>(self, employee: Employee) -> <span class="kw">None</span>:
+        print(<span class="str">f"Payslip for {employee.name}: {self.calculator.calculate_pay(employee)}"</span>)</pre>
+    </div>
+
+    <div class="tabpane" id="s-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap 1 — "Over-splitting" penalty:</b> some candidates panic and make a separate class for every single method (e.g. a class just to hold a getter). Interviewers flag this as over-engineering. SRP is about reasons <i>to change</i>, not method count. If two behaviors always change together for the same business reason, they can stay together.</p>
+        <p><b>Trap 2 — the mid-interview add-on:</b> after you build <code>Employee</code>, the interviewer says "now we also need to email the payslip." If your printing/persistence logic is baked into <code>Employee</code>, you're editing a core domain class for a notification feature — a visible red flag. This is the single most common SRP trap in machine coding rounds.</p>
+      </div>
+    </div>
+
+    <div class="tabpane" id="s-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>You're asked to design a <code>Order</code> class for an e-commerce system. It currently has: <code>calculate_total()</code>, <code>apply_discount()</code>, <code>send_confirmation_email()</code>, and <code>save_order()</code>. Split it correctly — but don't over-split. Should <code>calculate_total</code> and <code>apply_discount</code> live in the same class?</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Yes — <code>calculate_total</code> and <code>apply_discount</code> both change for the same reason (pricing rules), so they can live in one <code>PricingService</code>/<code>OrderPricer</code>. <code>send_confirmation_email</code> changes for notification reasons → <code>OrderNotifier</code>. <code>save_order</code> changes for storage reasons → <code>OrderRepository</code>. That's 3 classes, not 4 — because two behaviors share one reason to change.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- OCP -->
+  <section class="section" id="sec-o">
+    <div class="eyebrow">Principle 2 of 5</div>
+    <h2>O — Open/Closed Principle</h2>
+    <p class="subtitle">Open for extension, closed for modification.</p>
+    <div class="def">You should be able to add new behavior <b>without editing existing, tested code</b>. The usual mechanism in Python: polymorphism/abstraction instead of <code>if/elif</code> chains on type.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="o-bad">❌ Violation</button>
+      <button class="tabbtn" data-pane="o-good">✅ Fixed</button>
+      <button class="tabbtn" data-pane="o-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="o-practice">💻 Practice</button>
+    </div>
+
+    <div class="tabpane active" id="o-bad">
+      <span class="tag-bad">BAD — every new shape forces you to edit this function</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">AreaCalculator</span>:
+    <span class="kw">def</span> <span class="fn">calculate</span>(self, shape):
+        <span class="kw">if</span> shape.type == <span class="str">"rectangle"</span>:
+            <span class="kw">return</span> shape.width * shape.height
+        <span class="kw">elif</span> shape.type == <span class="str">"circle"</span>:
+            <span class="kw">return</span> <span class="num">3.14159</span> * shape.radius ** <span class="num">2</span>
+        <span class="com"># adding "triangle" means editing this method again</span>
+        <span class="kw">elif</span> shape.type == <span class="str">"triangle"</span>:
+            <span class="kw">return</span> <span class="num">0.5</span> * shape.base * shape.height</pre>
+    </div>
+
+    <div class="tabpane" id="o-good">
+      <span class="tag-good">GOOD — new shapes plug in, AreaCalculator never changes</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Shape</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float: ...
+
+
+<span class="kw">class</span> <span class="cls">Rectangle</span>(Shape):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, width, height):
+        self.width, self.height = width, height
+
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float:
+        <span class="kw">return</span> self.width * self.height
+
+
+<span class="kw">class</span> <span class="cls">Circle</span>(Shape):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, radius):
+        self.radius = radius
+
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float:
+        <span class="kw">return</span> <span class="num">3.14159</span> * self.radius ** <span class="num">2</span>
+
+
+<span class="com"># New shape? Add a class. Zero edits to existing code.</span>
+<span class="kw">class</span> <span class="cls">Triangle</span>(Shape):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, base, height):
+        self.base, self.height = base, height
+
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float:
+        <span class="kw">return</span> <span class="num">0.5</span> * self.base * self.height
+
+
+<span class="kw">class</span> <span class="cls">AreaCalculator</span>:
+    <span class="kw">def</span> <span class="fn">calculate</span>(self, shape: Shape) -> float:
+        <span class="kw">return</span> shape.area()</pre>
+    </div>
+
+    <div class="tabpane" id="o-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — the live "add a new type" test:</b> the #1 way interviewers verify OCP is not asking about it, but suddenly saying "now add a Parking Ticket type for EV vehicles" or "add a new payment method: wallet." If your design needs an <code>if isinstance(...)</code> or <code>if type == "..."</code> anywhere, you'll be visibly editing core logic live — this is the moment OCP violations get caught.</p>
+        <p><b>Don't over-abstract either:</b> if the interviewer explicitly says there will only ever be 2 fixed types, building a whole plugin-style hierarchy for it can look like you're padding for buzzwords rather than solving the actual problem. Apply OCP where extension is a realistic future requirement — usually anywhere the interviewer says "types of X" (vehicle types, payment types, notification types).</p>
+      </div>
+    </div>
+
+    <div class="tabpane" id="o-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design a <code>DiscountStrategy</code> for a shopping cart that supports "no discount", "10% off", and "buy-1-get-1". The interviewer will likely ask you to add a "seasonal flat ₹100 off" strategy live. Structure it so that addition takes one new class.</p>
+        <details class="reveal"><summary>Reveal solution sketch</summary>
+<pre class="good" style="margin-top:8px;"><span class="kw">class</span> <span class="cls">DiscountStrategy</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">apply</span>(self, cart_total: float) -> float: ...
+
+<span class="kw">class</span> <span class="cls">NoDiscount</span>(DiscountStrategy):
+    <span class="kw">def</span> <span class="fn">apply</span>(self, cart_total): <span class="kw">return</span> cart_total
+
+<span class="kw">class</span> <span class="cls">PercentageDiscount</span>(DiscountStrategy):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, pct): self.pct = pct
+    <span class="kw">def</span> <span class="fn">apply</span>(self, cart_total): <span class="kw">return</span> cart_total * (<span class="num">1</span> - self.pct)
+
+<span class="com"># Live add-on — new class, cart code untouched:</span>
+<span class="kw">class</span> <span class="cls">FlatSeasonalDiscount</span>(DiscountStrategy):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, amount): self.amount = amount
+    <span class="kw">def</span> <span class="fn">apply</span>(self, cart_total): <span class="kw">return</span> max(<span class="num">0</span>, cart_total - self.amount)</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- LSP -->
+  <section class="section" id="sec-l">
+    <div class="eyebrow">Principle 3 of 5</div>
+    <h2>L — Liskov Substitution Principle</h2>
+    <p class="subtitle">Subtypes must be substitutable for their base type without breaking correctness.</p>
+    <div class="def">If code works with a <code>Bird</code>, it must keep working when handed any subclass of <code>Bird</code> — same expected behavior, no surprise exceptions, no weakened guarantees. This is the principle candidates violate the most, usually via the classic Rectangle/Square trap.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="l-bad">❌ Violation</button>
+      <button class="tabbtn" data-pane="l-good">✅ Fixed</button>
+      <button class="tabbtn" data-pane="l-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="l-practice">💻 Practice</button>
+    </div>
+
+    <div class="tabpane active" id="l-bad">
+      <span class="tag-bad">BAD — Square "is-a" Rectangle, but breaks its contract</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">Rectangle</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, width, height):
+        self.width, self.height = width, height
+
+    <span class="kw">def</span> <span class="fn">set_width</span>(self, w):  self.width = w
+    <span class="kw">def</span> <span class="fn">set_height</span>(self, h): self.height = h
+    <span class="kw">def</span> <span class="fn">area</span>(self): <span class="kw">return</span> self.width * self.height
+
+
+<span class="kw">class</span> <span class="cls">Square</span>(Rectangle):        <span class="com"># tempting: a square "is a" rectangle</span>
+    <span class="kw">def</span> <span class="fn">set_width</span>(self, w):
+        self.width = self.height = w   <span class="com"># silently changes height too!</span>
+    <span class="kw">def</span> <span class="fn">set_height</span>(self, h):
+        self.width = self.height = h
+
+<span class="com"># Code written against Rectangle now breaks for Square:</span>
+<span class="kw">def</span> <span class="fn">resize</span>(rect: Rectangle):
+    rect.set_width(<span class="num">5</span>)
+    rect.set_height(<span class="num">10</span>)
+    <span class="kw">assert</span> rect.area() == <span class="num">50</span>   <span class="com"># fails for Square: area() == 100</span></pre>
+    </div>
+
+    <div class="tabpane" id="l-good">
+      <span class="tag-good">GOOD — no forced inheritance, both honor one contract</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Shape</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float: ...
+
+
+<span class="kw">class</span> <span class="cls">Rectangle</span>(Shape):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, width, height):
+        self.width, self.height = width, height
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float:
+        <span class="kw">return</span> self.width * self.height
+
+
+<span class="kw">class</span> <span class="cls">Square</span>(Shape):              <span class="com"># sibling, not a subclass of Rectangle</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, side):
+        self.side = side
+    <span class="kw">def</span> <span class="fn">area</span>(self) -> float:
+        <span class="kw">return</span> self.side ** <span class="num">2</span>
+
+<span class="com"># Both fully honor the Shape contract — no surprises for callers.</span></pre>
+    </div>
+
+    <div class="tabpane" id="l-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — the "surprise exception" test:</b> interviewers ask you to make a subclass that <i>can't</i> honestly support a base method (e.g. <code>ReadOnlyDocument extends Document</code> where <code>save()</code> must throw <code>NotImplementedError</code>). If you inherit and just raise inside the override, you've violated LSP — any code looping over <code>Document</code> objects and calling <code>save()</code> now crashes unexpectedly.</p>
+        <p><b>The tell:</b> if you catch yourself writing <code>raise NotImplementedError</code> or an empty/no-op override "because this subclass doesn't really need that method" — stop. That's the signature of an LSP violation. Fix: split the interface (this overlaps with ISP) so the base contract only promises what every subtype can truly deliver.</p>
+      </div>
+    </div>
+
+    <div class="tabpane" id="l-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>You have a <code>Bird</code> base class with <code>fly()</code>. The interviewer adds: "now add a Penguin." Naively, <code>Penguin(Bird)</code> would need to override <code>fly()</code> to raise an error. Redesign so this doesn't happen.</p>
+        <details class="reveal"><summary>Reveal reasoning</summary>
+          <p style="font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:8px;">Split the capability out: <code>Bird</code> keeps only universally true behavior (e.g. <code>eat()</code>, <code>make_sound()</code>). Introduce a separate <code>FlyingBird(Bird)</code> abstract class (or a <code>Flyable</code> mixin/interface) with <code>fly()</code>. <code>Sparrow(FlyingBird)</code> implements <code>fly()</code>; <code>Penguin(Bird)</code> simply never has a <code>fly()</code> method to violate. No subclass is ever forced to fake support for a behavior it can't perform.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ISP -->
+  <section class="section" id="sec-i2">
+    <div class="eyebrow">Principle 4 of 5</div>
+    <h2>I — Interface Segregation Principle</h2>
+    <p class="subtitle">No client should be forced to depend on methods it doesn't use.</p>
+    <div class="def">In Python this means: keep abstract base classes (or protocols) small and role-specific, instead of one fat interface that every implementer has to partially fake.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="i-bad">❌ Violation</button>
+      <button class="tabbtn" data-pane="i-good">✅ Fixed</button>
+      <button class="tabbtn" data-pane="i-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="i-practice">💻 Practice</button>
+    </div>
+
+    <div class="tabpane active" id="i-bad">
+      <span class="tag-bad">BAD — one fat interface, forced fake implementations</span>
+      <pre class="bad"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Worker</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">work</span>(self): ...
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">eat</span>(self): ...
+
+
+<span class="kw">class</span> <span class="cls">HumanWorker</span>(Worker):
+    <span class="kw">def</span> <span class="fn">work</span>(self): print(<span class="str">"coding..."</span>)
+    <span class="kw">def</span> <span class="fn">eat</span>(self):  print(<span class="str">"eating lunch..."</span>)
+
+
+<span class="kw">class</span> <span class="cls">RobotWorker</span>(Worker):
+    <span class="kw">def</span> <span class="fn">work</span>(self): print(<span class="str">"welding..."</span>)
+    <span class="kw">def</span> <span class="fn">eat</span>(self):
+        <span class="kw">raise</span> NotImplementedError(<span class="str">"robots don't eat"</span>)  <span class="com"># forced fake</span></pre>
+    </div>
+
+    <div class="tabpane" id="i-good">
+      <span class="tag-good">GOOD — split by role, implement only what applies</span>
+      <pre class="good"><span class="kw">class</span> <span class="cls">Workable</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">work</span>(self): ...
+
+<span class="kw">class</span> <span class="cls">Eatable</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">eat</span>(self): ...
+
+
+<span class="kw">class</span> <span class="cls">HumanWorker</span>(Workable, Eatable):
+    <span class="kw">def</span> <span class="fn">work</span>(self): print(<span class="str">"coding..."</span>)
+    <span class="kw">def</span> <span class="fn">eat</span>(self):  print(<span class="str">"eating lunch..."</span>)
+
+
+<span class="kw">class</span> <span class="cls">RobotWorker</span>(Workable):     <span class="com"># only implements what it truly supports</span>
+    <span class="kw">def</span> <span class="fn">work</span>(self): print(<span class="str">"welding..."</span>)</pre>
+    </div>
+
+    <div class="tabpane" id="i-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — the "not all X can do Y" nudge:</b> in designs like Parking Lot ("not all vehicles can use a bike spot"), Vending Machine ("not all products need refrigeration"), or Notification systems ("not all channels support attachments"), interviewers expect you to notice one fat interface doesn't fit every implementer. If you write a single interface and then start adding <code>pass</code> or raise-on-unsupported methods, that's the tell they're listening for.</p>
+        <p><b>Balance:</b> don't fragment into 6 one-method interfaces for no reason — group methods that genuinely belong to the same role. ISP is about splitting along real capability boundaries the problem statement implies, not maximum fragmentation.</p>
+      </div>
+    </div>
+
+    <div class="tabpane" id="i-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Design a <code>Printer</code> interface used by a basic inkjet printer and a high-end all-in-one (print, scan, fax). Don't force the inkjet to implement <code>scan()</code>/<code>fax()</code>.</p>
+        <details class="reveal"><summary>Reveal solution sketch</summary>
+<pre class="good" style="margin-top:8px;"><span class="kw">class</span> <span class="cls">Printable</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">print_doc</span>(self, doc): ...
+
+<span class="kw">class</span> <span class="cls">Scannable</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">scan_doc</span>(self): ...
+
+<span class="kw">class</span> <span class="cls">Faxable</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">fax_doc</span>(self, doc): ...
+
+<span class="kw">class</span> <span class="cls">BasicInkjet</span>(Printable):
+    <span class="kw">def</span> <span class="fn">print_doc</span>(self, doc): print(<span class="str">f"printing {doc}"</span>)
+
+<span class="kw">class</span> <span class="cls">AllInOnePrinter</span>(Printable, Scannable, Faxable):
+    <span class="kw">def</span> <span class="fn">print_doc</span>(self, doc): print(<span class="str">f"printing {doc}"</span>)
+    <span class="kw">def</span> <span class="fn">scan_doc</span>(self): print(<span class="str">"scanning"</span>)
+    <span class="kw">def</span> <span class="fn">fax_doc</span>(self, doc): print(<span class="str">f"faxing {doc}"</span>)</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIP -->
+  <section class="section" id="sec-d">
+    <div class="eyebrow">Principle 5 of 5</div>
+    <h2>D — Dependency Inversion Principle</h2>
+    <p class="subtitle">Depend on abstractions, not concrete implementations.</p>
+    <div class="def">High-level modules (business logic) shouldn't directly instantiate or depend on low-level modules (DB drivers, email senders, payment gateways). Both should depend on an interface/abstract class. In Python this is usually done via constructor injection + an ABC.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="d-bad">❌ Violation</button>
+      <button class="tabbtn" data-pane="d-good">✅ Fixed</button>
+      <button class="tabbtn" data-pane="d-trap">🎯 Trap</button>
+      <button class="tabbtn" data-pane="d-practice">💻 Practice</button>
+    </div>
+
+    <div class="tabpane active" id="d-bad">
+      <span class="tag-bad">BAD — business logic hard-wired to a concrete class</span>
+      <pre class="bad"><span class="kw">class</span> <span class="cls">MySQLDatabase</span>:
+    <span class="kw">def</span> <span class="fn">save</span>(self, data): print(<span class="str">f"saving {data} to MySQL"</span>)
+
+
+<span class="kw">class</span> <span class="cls">OrderService</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.db = MySQLDatabase()     <span class="com"># hard dependency — can't swap, can't mock/test</span>
+
+    <span class="kw">def</span> <span class="fn">place_order</span>(self, order):
+        self.db.save(order)</pre>
+    </div>
+
+    <div class="tabpane" id="d-good">
+      <span class="tag-good">GOOD — depends on an abstraction, injected from outside</span>
+      <pre class="good"><span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+
+<span class="kw">class</span> <span class="cls">Database</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">save</span>(self, data): ...
+
+
+<span class="kw">class</span> <span class="cls">MySQLDatabase</span>(Database):
+    <span class="kw">def</span> <span class="fn">save</span>(self, data): print(<span class="str">f"saving {data} to MySQL"</span>)
+
+
+<span class="kw">class</span> <span class="cls">InMemoryDatabase</span>(Database):    <span class="com"># trivial to swap in for tests</span>
+    <span class="kw">def</span> <span class="fn">save</span>(self, data): print(<span class="str">f"saving {data} in memory"</span>)
+
+
+<span class="kw">class</span> <span class="cls">OrderService</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, db: Database):     <span class="com"># injected, not constructed internally</span>
+        self.db = db
+
+    <span class="kw">def</span> <span class="fn">place_order</span>(self, order):
+        self.db.save(order)
+
+<span class="com"># service = OrderService(MySQLDatabase())      # production</span>
+<span class="com"># service = OrderService(InMemoryDatabase())   # unit test — no DB needed</span></pre>
+    </div>
+
+    <div class="tabpane" id="d-trap">
+      <div class="trap">
+        <div class="head">⚠ WHAT INTERVIEWERS ACTUALLY DO</div>
+        <p><b>Trap — "how would you unit test this?":</b> the classic DIP check. If your <code>OrderService</code> constructs its own <code>MySQLDatabase()</code> inside <code>__init__</code>, you can't answer this cleanly — you'd need a real DB or monkeypatching. Interviewers use this question specifically to catch DIP violations, even in candidates who "know" the term SOLID.</p>
+        <p><b>Confusable with SRP:</b> candidates often say "I'll just split methods into another class" for this — that's SRP, not DIP. DIP is specifically about <i>who creates the dependency and what type is referenced</i> (interface vs concrete class), not about splitting responsibilities.</p>
+      </div>
+    </div>
+
+    <div class="tabpane" id="d-practice">
+      <div class="practice">
+        <div class="head">TRY IT</div>
+        <p>Your <code>NotificationService</code> currently does <code>self.sender = EmailSender()</code> inside its constructor. The interviewer says: "now also support SMS notifications, and I want to switch between them at runtime." Refactor using DIP.</p>
+        <details class="reveal"><summary>Reveal solution sketch</summary>
+<pre class="good" style="margin-top:8px;"><span class="kw">class</span> <span class="cls">NotificationSender</span>(ABC):
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">send</span>(self, message): ...
+
+<span class="kw">class</span> <span class="cls">EmailSender</span>(NotificationSender):
+    <span class="kw">def</span> <span class="fn">send</span>(self, message): print(<span class="str">f"Email: {message}"</span>)
+
+<span class="kw">class</span> <span class="cls">SMSSender</span>(NotificationSender):
+    <span class="kw">def</span> <span class="fn">send</span>(self, message): print(<span class="str">f"SMS: {message}"</span>)
+
+<span class="kw">class</span> <span class="cls">NotificationService</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, sender: NotificationSender):
+        self.sender = sender          <span class="com"># swap at runtime by injecting a new sender</span>
+
+    <span class="kw">def</span> <span class="fn">notify</span>(self, message):
+        self.sender.send(message)</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section class="section" id="sec-cheat">
+    <div class="eyebrow">Quick recall — 60 seconds before you go in</div>
+    <h2>Interview Cheat Sheet</h2>
+    <div class="cheat"><h4>S — Single Responsibility</h4><p>One reason to change. Trap: interviewer bolts on a notification/logging/persistence requirement mid-interview — don't let it land inside your domain class.</p></div>
+    <div class="cheat"><h4>O — Open/Closed</h4><p>Extend via new classes, never edit working code. Trap: interviewer says "add a new type" live — if you reach for <code>if/elif</code> on a type field, that's the failure.</p></div>
+    <div class="cheat"><h4>L — Liskov Substitution</h4><p>Subclass must honor the parent's contract fully. Trap: any override that does <code>raise NotImplementedError</code> or silently changes behavior (Rectangle/Square) is the giveaway.</p></div>
+    <div class="cheat"><h4>I — Interface Segregation</h4><p>Small, role-specific interfaces. Trap: "not all X support Y" scenarios (vehicle types, product types, channel types) — one fat interface forces fake implementations.</p></div>
+    <div class="cheat"><h4>D — Dependency Inversion</h4><p>Inject abstractions via constructor; never instantiate a concrete dependency inside a high-level class. Trap: "how would you unit test this without a real DB?"</p></div>
+    <div class="def" style="margin-top:20px;">
+      <b>Meta-trap across all five:</b> the interviewer is almost never checking if you can name the principle. They're checking whether your design survives an unplanned follow-up requirement in under 2 minutes of coding. Optimize for that, not for reciting definitions.
+    </div>
+  </section>
+
+  <footer class="foot"></footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click',()=>{
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('sec-'+item.dataset.section).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+document.querySelectorAll('.tabs').forEach(tabgroup=>{
+  tabgroup.querySelectorAll('.tabbtn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const parent = btn.closest('.section');
+      tabgroup.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+      parent.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      parent.querySelector('#'+btn.dataset.pane).classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>
