@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Docker Compose — Multi-Service &amp; Microservices Guide</title>
+<style>
+:root{
+  --bg:#12141A;--panel:#181B22;--panel2:#1E222B;--line:#2A2F3A;--ink:#E7E9EE;--dim:#8B92A3;
+  --amber:#E8A33D;--cyan:#5FD4D0;--red:#E5636B;--green:#6FCF97;--violet:#B9A6FF;--blue:#5B9FE8;
+  --mono: ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
+  --sans: -apple-system,'Segoe UI',Roboto,'IBM Plex Sans',Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+.wrap{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{padding:0 20px 18px 20px;border-bottom:1px solid var(--line);margin-bottom:8px;}
+.brand .tag{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;}
+.brand h1{font-size:17px;margin:6px 0 0 0;line-height:1.3;}
+.navitem{display:flex;gap:10px;align-items:center;padding:9px 20px;cursor:pointer;font-size:13px;color:var(--dim);border-left:3px solid transparent;transition:.15s;}
+.navitem:hover{color:var(--ink);background:var(--panel2);}
+.navitem.active{color:var(--ink);border-left-color:var(--amber);background:var(--panel2);font-weight:600;}
+.navitem .letter{font-family:var(--mono);width:22px;height:22px;border-radius:5px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--amber);border:1px solid var(--line);flex-shrink:0;}
+.navitem.active .letter{background:var(--amber);color:#1a1200;}
+main{padding:36px 44px;max-width:980px;}
+.section{display:none;}
+.section.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;text-transform:uppercase;}
+h2{font-size:28px;margin:6px 0 2px 0;}
+h3{font-size:17px;margin:26px 0 8px 0;}
+.subtitle{color:var(--dim);font-size:14.5px;margin-bottom:22px;}
+.def{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;padding:16px 18px;font-size:14.5px;line-height:1.6;margin-bottom:20px;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tabbtn{font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;}
+.tabbtn.active{color:var(--ink);border-color:var(--amber);background:var(--panel2);}
+.tabpane{display:none;}
+.tabpane.active{display:block;animation:fade .2s ease;}
+pre{background:#0E1015;border:1px solid var(--line);border-radius:9px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.4px;line-height:1.6;margin:0 0 16px 0;white-space:pre;}
+pre.bad{border-left:3px solid var(--red);}
+pre.good{border-left:3px solid var(--green);}
+pre.cmd{border-left:3px solid var(--blue);}
+.tag-bad{color:var(--red);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-good{color:var(--green);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-cmd{color:var(--blue);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.kw{color:#C792EA;}.str{color:#C3E88D;}.com{color:#546072;}.fn{color:#82AAFF;}.cls{color:#FFCB6B;}.num{color:#F78C6C;}.flag{color:#82AAFF;}.key{color:#FFCB6B;}
+.trap{background:linear-gradient(180deg,#231A0F,#1c150c);border:1px solid #4a3418;border-radius:9px;padding:16px 18px;margin:18px 0;}
+.trap .head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:700;letter-spacing:1px;margin-bottom:8px;}
+.trap p{margin:6px 0;font-size:13.8px;line-height:1.6;color:#EDD9B5;}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;margin-top:20px;}
+.practice .head{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;font-weight:700;margin-bottom:8px;}
+.practice p{font-size:13.8px;line-height:1.6;color:var(--ink);}
+.reveal{margin-top:10px;}
+.reveal summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 0;}
+.reveal summary:hover{color:var(--ink);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:800px){.grid2{grid-template-columns:1fr;}.wrap{grid-template-columns:1fr;}.side{position:relative;height:auto;}}
+.cheat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px;}
+.cheat h4{margin:0 0 6px 0;font-size:14px;color:var(--amber);}
+.cheat p{margin:0;font-size:13px;color:var(--dim);line-height:1.55;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 18px 0;}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+th{color:var(--amber);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;}
+td{color:var(--dim);}
+td.pat{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12.5px;}
+.checklist{list-style:none;padding:0;margin:10px 0;}
+.checklist li{font-size:13.5px;color:var(--ink);padding:6px 0 6px 26px;position:relative;line-height:1.55;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--amber);font-family:var(--mono);}
+.roadmap{display:flex;flex-direction:column;gap:10px;margin:16px 0;}
+.rstep{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px;}
+.rnum{font-family:var(--mono);font-size:13px;color:var(--amber);border:1px solid var(--line);background:var(--panel2);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rstep h4{margin:0 0 3px 0;font-size:14px;}
+.rstep p{margin:0;font-size:13px;color:var(--dim);line-height:1.5;}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--dim);margin-left:8px;}
+footer.foot{padding:20px 20px 4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side" id="side">
+    <div class="brand">
+      <div class="tag">BACKEND · DOCKER COMPOSE</div>
+      <h1>Compose — Multi-Service Guide</h1>
+    </div>
+    <div class="navitem active" data-section="roadmap"><span class="letter">i</span>Roadmap</div>
+    <div class="navitem" data-section="architecture"><span class="letter">0</span>Compose Architecture &amp; Internals</div>
+    <div class="navitem" data-section="basics"><span class="letter">1</span>docker-compose.yml Basics</div>
+    <div class="navitem" data-section="stack"><span class="letter">2</span>Backend + Postgres + Redis</div>
+    <div class="navitem" data-section="networking"><span class="letter">3</span>Compose Networking</div>
+    <div class="navitem" data-section="microservices"><span class="letter">4</span>Capstone: Microservices + Gateway</div>
+    <div class="navitem" data-section="cheat"><span class="letter">✓</span>Cheat Sheet</div>
+  </div>
+
+  <main>
+
+  <!-- ROADMAP -->
+  <section class="section active" id="sec-roadmap">
+    <div class="eyebrow">Study roadmap</div>
+    <h2>Docker Compose — full path</h2>
+    <p class="subtitle">Builds directly on the previous Docker guide — assumes you already know images, containers, networks, volumes, and Dockerfile internals.</p>
+    <div class="def">Compose doesn't introduce new primitives — it's a declarative orchestration layer that generates the exact same <code>docker network create</code>, <code>docker volume create</code>, and <code>docker run</code> calls you already know, from one YAML file. Understanding what it does "under the hood" (Section 0) makes the syntax (Section 1+) almost self-explanatory instead of memorized.</div>
+
+    <div class="roadmap">
+      <div class="rstep"><span class="rnum">0</span><div><h4>Compose Architecture &amp; Internals <span class="pill">how it maps to plain Docker</span></h4><p>What the Compose CLI actually does, project names, the default network it creates, dependency resolution order.</p></div></div>
+      <div class="rstep"><span class="rnum">1</span><div><h4>docker-compose.yml Basics <span class="pill">syntax</span></h4><p>Services, networks, and volumes — the three top-level keys everything else sits under.</p></div></div>
+      <div class="rstep"><span class="rnum">2</span><div><h4>Backend + Postgres + Redis <span class="pill">real stack</span></h4><p>depends_on, service dependency ordering vs readiness, wiring env vars between services.</p></div></div>
+      <div class="rstep"><span class="rnum">3</span><div><h4>Compose Networking <span class="pill">service discovery</span></h4><p>Service-name DNS resolution, internal vs exposed ports, why containers talk to each other differently than your browser does.</p></div></div>
+      <div class="rstep"><span class="rnum">4</span><div><h4>Capstone: Microservices + Gateway <span class="pill">apply it</span></h4><p>4 microservices + 1 API gateway, each service with its own Postgres + Redis — the shape of a real interview system-design-meets-LLD ask.</p></div></div>
+    </div>
+  </section>
+
+  <!-- 0. ARCHITECTURE -->
+  <section class="section" id="sec-architecture">
+    <div class="eyebrow">Step 0 of 4</div>
+    <h2>Compose Architecture &amp; Internals</h2>
+    <p class="subtitle">Compose is a client-side orchestrator, not a separate runtime — knowing this demystifies almost every "why did it do that" question.</p>
+
+    <div class="def">The modern <code>docker compose</code> (v2, a Docker CLI plugin, replacing the old standalone Python <code>docker-compose</code> v1 binary) reads your YAML file and translates it into a sequence of ordinary Docker Engine API calls — the same ones you'd type by hand: <code>docker network create</code>, <code>docker volume create</code>, then one <code>docker run</code>-equivalent per service. There is no special "Compose daemon" — it talks to the same <code>dockerd</code> you already have.</div>
+
+    <h3>What `docker compose up` actually does, in order</h3>
+    <pre class="cmd">1. Parse docker-compose.yml (+ any docker-compose.override.yml)
+2. Determine the PROJECT NAME
+     — defaults to the current directory's name, or --project-name / COMPOSE_PROJECT_NAME
+     — used as a prefix for every resource Compose creates
+3. Create a default network (if none defined): "&lt;project_name&gt;_default"
+     — a normal user-defined bridge network — SAME mechanism as
+       `docker network create` from the plain-Docker guide
+4. Create any named volumes declared under top-level `volumes:`
+5. Resolve `depends_on` order — build a dependency graph, start
+   services with no dependencies first, then dependents
+6. For each service: build the image if `build:` is set (or pull if
+   only `image:` is set), then create+start a container — named
+   "&lt;project_name&gt;_&lt;service_name&gt;_&lt;index&gt;" by default
+7. Attach every started container to the project's network(s)
+   — this is what makes service-name DNS resolution work (Section 3)</pre>
+
+    <pre class="cmd"><span class="com"># prove it's just plain Docker resources under a naming convention:</span>
+docker compose up -d
+docker network ls | grep <span class="flag">$(basename $PWD)</span>      <span class="com"># see the auto-created "&lt;project&gt;_default" network</span>
+docker ps --filter <span class="str">"label=com.docker.compose.project"</span>
+<span class="com"># every container Compose creates gets labeled — this is how `docker compose down`
+# knows exactly which containers/networks/volumes belong to this project</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "is Compose a production orchestrator like Kubernetes?":</b> no, and saying otherwise is a real red flag. Compose has no built-in auto-healing across hosts, no multi-node scheduling, no rolling updates with health-gated rollout — it's a single-host, single-`dockerd` tool. It's excellent for local dev, CI, and simple single-machine deployments; Kubernetes (or Swarm) is what you reach for once you need multi-host orchestration. Knowing where Compose's responsibility ends is itself a signal of production maturity.</p>
+      <p><b>Trap — "why do all my container names have a weird prefix?":</b> the project name prefix (directory name by default) is why running the same compose file from two different directory names produces two completely independent sets of resources — this is also why CI pipelines often pin <code>COMPOSE_PROJECT_NAME</code> explicitly, so parallel test runs don't collide with each other's containers/networks.</p>
+      <p><b>Trap — confusing `docker-compose` (v1, standalone binary, deprecated) with `docker compose` (v2, plugin, current):</b> v1 is Python-based and no longer receiving updates; v2 is a Go-based Docker CLI plugin, invoked with a space not a hyphen. Syntax is almost identical, but if asked, know that the space-separated form is the current standard.</p>
+    </div>
+
+    <h3>depends_on — what it actually guarantees (and what it doesn't)</h3>
+    <div class="def">By default, <code>depends_on</code> only guarantees <b>start order</b> — that the dependency's container has been <i>started</i>, not that the application inside it is <i>ready to accept connections</i>. A Postgres container can be "started" while the database engine is still initializing for another second or two — your app can start and immediately fail to connect. This is one of the most common real bugs teams hit with Compose.</div>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "my app crashes on `docker compose up` sometimes but works on restart":</b> classic depends_on readiness gap. The fix is <code>depends_on: condition: service_healthy</code> combined with a real <code>healthcheck:</code> on the dependency (covered with working code in Section 2) — not just a plain <code>depends_on: [db]</code> list, which only waits for container start, not readiness.</p>
+    </div>
+  </section>
+
+  <!-- 1. BASICS -->
+  <section class="section" id="sec-basics">
+    <div class="eyebrow">Step 1 of 4</div>
+    <h2>docker-compose.yml Basics</h2>
+    <p class="subtitle">Services, networks, and volumes — the three top-level keys everything else sits under.</p>
+
+    <div class="def">A Compose file has (typically) three top-level sections: <code>services:</code> (the containers to run), <code>networks:</code> (custom networks beyond the auto-created default), and <code>volumes:</code> (named volumes for persistent data). Most of what you write lives under <code>services:</code> — the other two are usually just declared, with details filled in via each service's own config.</div>
+
+    <span class="tag-good">MINIMAL COMPOSE FILE — annotated</span>
+    <pre class="good"><span class="key">services</span>:
+  <span class="key">web</span>:                              <span class="com"># service name — becomes the DNS hostname (Section 3) and container name prefix</span>
+    <span class="key">build</span>:                            <span class="com"># build from a local Dockerfile...</span>
+      <span class="key">context</span>: .                     <span class="com"># ...using this directory as the build context</span>
+      <span class="key">dockerfile</span>: Dockerfile
+    <span class="key">image</span>: myapp:local              <span class="com"># tag the built image (optional but good practice)</span>
+    <span class="key">ports</span>:
+      - <span class="str">"8000:8000"</span>                 <span class="com"># host:container — same syntax as `docker run -p`</span>
+    <span class="key">environment</span>:
+      - <span class="str">APP_ENV=development</span>          <span class="com"># plain env vars, list OR map syntax both valid</span>
+    <span class="key">volumes</span>:
+      - <span class="str">./app:/app</span>                   <span class="com"># bind mount for live-reload dev — same as `docker run -v`</span>
+    <span class="key">depends_on</span>:
+      - <span class="key">db</span>
+
+  <span class="key">db</span>:
+    <span class="key">image</span>: postgres:16-alpine        <span class="com"># pre-built image from Docker Hub — no `build:` needed</span>
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: devpassword
+    <span class="key">volumes</span>:
+      - <span class="key">pgdata</span>:/var/lib/postgresql/data   <span class="com"># named volume — persists across container recreation</span>
+
+<span class="key">volumes</span>:
+  <span class="key">pgdata</span>:                            <span class="com"># declared here so it's a NAMED volume, not anonymous</span>
+                                        <span class="com"># (empty body = use Docker's default volume driver)</span></pre>
+
+    <h3>Field-by-field reference — things you must recognize instantly</h3>
+    <table>
+      <tr><th>Key</th><th>What it does / gotcha</th></tr>
+      <tr><td class="pat">build vs image</td><td>build: compiles a local Dockerfile into an image on `up`. image: pulls a pre-built one. Can combine both — build AND tag with `image:`, so subsequent runs can reuse the tag without rebuilding if you also pass `--no-build`.</td></tr>
+      <tr><td class="pat">ports</td><td>host:container mapping, published to the HOST machine — reachable from outside Docker entirely (your browser, curl from your laptop).</td></tr>
+      <tr><td class="pat">expose</td><td>Documents a port for OTHER containers on the same network only — does NOT publish to the host. Rarely needed explicitly since any container-to-container traffic works on any port without it; mostly documentation.</td></tr>
+      <tr><td class="pat">environment vs env_file</td><td>environment: inline list/map in the YAML itself. env_file: points to a separate .env-style file — better for secrets since the values aren't committed inside the compose file itself.</td></tr>
+      <tr><td class="pat">volumes (service-level)</td><td>List of mounts for THIS service — can be bind mounts (./host/path:/container/path) or named volume references (myvolume:/container/path).</td></tr>
+      <tr><td class="pat">volumes (top-level)</td><td>Declares named volumes so Compose creates and tracks them as real Docker volumes (visible in `docker volume ls`), not anonymous ones tied to a single container's lifecycle.</td></tr>
+      <tr><td class="pat">networks (top-level)</td><td>Declares custom networks beyond the auto-created default — needed when you want service isolation (e.g. a frontend network vs a backend-only network a public gateway can't reach).</td></tr>
+      <tr><td class="pat">depends_on</td><td>Controls start ORDER (and optionally readiness with `condition:`) — see Section 2 for the full healthcheck-gated version.</td></tr>
+      <tr><td class="pat">restart</td><td>Restart policy — `unless-stopped` or `on-failure` are the common production choices, same values as `docker run --restart`.</td></tr>
+      <tr><td class="pat">command</td><td>Overrides the image's default CMD for this service — handy for reusing one image across services with different entrypoints (e.g. same codebase, one container runs the API, another runs a worker).</td></tr>
+    </table>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "why do I need `expose` if ports already work between containers?":</b> a genuinely common point of confusion — the honest answer is you almost never need `expose:` explicitly, because ANY port is reachable between containers on the same Compose network regardless of whether it's declared, as long as the app inside is actually listening on it. `expose` is purely documentation/introspection (visible in `docker inspect`), unlike `ports:`, which has a real functional effect (host publishing via iptables, same mechanism as plain `docker run -p`).</p>
+      <p><b>Trap — declaring a volume inline without a top-level `volumes:` entry:</b> if you reference a name under a service's `volumes:` list but never declare it under the top-level `volumes:` key, Compose still creates it — but as an anonymous-style volume without the tracked naming benefits, and some Compose versions/strict configs will error. Always declare named volumes at the top level explicitly for clarity and portability.</p>
+      <p><b>Trap — build context sends the WHOLE directory:</b> `context: .` sends everything under that directory to the Docker build (same build-context mechanic from the plain-Docker guide) — a missing or wrong <code>.dockerignore</code> here has the exact same cost (slow builds, risk of leaking `.env`/`.git`) as it does for a plain `docker build`.</p>
+    </div>
+
+    <span class="tag-cmd">CORE COMPOSE COMMANDS</span>
+    <pre class="cmd">docker compose up                    <span class="com"># build (if needed) + start everything, attached (logs stream to terminal)</span>
+docker compose up -d                 <span class="com"># same, but detached (background)</span>
+docker compose up -d --build         <span class="com"># force rebuild images before starting</span>
+docker compose down                  <span class="com"># stop and REMOVE containers + default network (NOT named volumes, by default)</span>
+docker compose down -v               <span class="com"># also remove named volumes — DESTROYS persistent data, use carefully</span>
+docker compose ps                    <span class="com"># list containers belonging to THIS compose project</span>
+docker compose logs -f web           <span class="com"># follow logs for one service</span>
+docker compose exec web sh           <span class="com"># shell into a running service's container</span>
+docker compose build                 <span class="com"># build images without starting containers</span>
+docker compose restart web           <span class="com"># restart a single service</span>
+docker compose config                <span class="com"># validate + print the fully resolved YAML (great for debugging variable interpolation)</span></pre>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Write the minimal 2-service (app + Postgres) file above yourself from memory, run <code>docker compose up -d</code>, then run <code>docker compose config</code> and compare the resolved output against what you wrote — pay attention to what Compose fills in implicitly (default network name, volume driver).</p>
+    </div>
+  </section>
+
+  <!-- 2. STACK -->
+  <section class="section" id="sec-stack">
+    <div class="eyebrow">Step 2 of 4</div>
+    <h2>Run Backend + Postgres + Redis Together</h2>
+    <p class="subtitle">Service dependencies via depends_on with real health gating, and wiring environment variables between services.</p>
+
+    <div class="def">The real-world version of this always needs two things naive examples skip: (1) waiting for the DATABASE to be truly ready, not just started, and (2) passing connection info between services via environment variables that reference the service's DNS name — not a hardcoded IP or "localhost".</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="stack-bad">❌ Naive — race condition + hardcoded values</button>
+      <button class="tabbtn" data-pane="stack-good">✅ Production-minded — healthchecks + env wiring</button>
+      <button class="tabbtn" data-pane="stack-trap">🎯 Trap</button>
+    </div>
+
+    <div class="tabpane active" id="stack-bad">
+      <span class="tag-bad">BAD — depends_on without readiness, secrets inline, no persistence plan</span>
+      <pre class="bad"><span class="key">services</span>:
+  <span class="key">api</span>:
+    <span class="key">build</span>: .
+    <span class="key">ports</span>:
+      - <span class="str">"8000:8000"</span>
+    <span class="key">environment</span>:
+      - <span class="str">DATABASE_URL=postgresql://postgres:postgres@localhost:5432/appdb</span>
+      <span class="com"># "localhost" is WRONG inside a container — see networking trap below</span>
+      - <span class="str">REDIS_URL=redis://localhost:6379</span>
+    <span class="key">depends_on</span>:
+      - <span class="key">db</span>
+      - <span class="key">redis</span>
+      <span class="com"># only waits for containers to START, not for Postgres to actually accept connections —
+      # `api` can crash on its first DB query on a fresh `up`</span>
+
+  <span class="key">db</span>:
+    <span class="key">image</span>: postgres:16
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: postgres    <span class="com"># hardcoded, weak, same value everywhere</span>
+
+  <span class="key">redis</span>:
+    <span class="key">image</span>: redis:7</pre>
+    </div>
+
+    <div class="tabpane" id="stack-good">
+      <span class="tag-good">GOOD — healthcheck-gated startup, env vars wired by service name, secrets via .env</span>
+      <pre class="good"><span class="key">services</span>:
+  <span class="key">api</span>:
+    <span class="key">build</span>: .
+    <span class="key">ports</span>:
+      - <span class="str">"8000:8000"</span>
+    <span class="key">environment</span>:
+      <span class="com"># hostnames here are SERVICE NAMES — Compose's embedded DNS resolves them</span>
+      <span class="key">DATABASE_URL</span>: postgresql://postgres:<span class="flag">${POSTGRES_PASSWORD}</span>@db:5432/appdb
+      <span class="key">REDIS_URL</span>: redis://redis:6379/0
+    <span class="key">env_file</span>:
+      - <span class="str">.env</span>                        <span class="com"># POSTGRES_PASSWORD etc. defined here, gitignored</span>
+    <span class="key">depends_on</span>:
+      <span class="key">db</span>:
+        <span class="key">condition</span>: service_healthy   <span class="com"># waits for db's healthcheck to PASS, not just start</span>
+      <span class="key">redis</span>:
+        <span class="key">condition</span>: service_healthy
+
+  <span class="key">db</span>:
+    <span class="key">image</span>: postgres:16-alpine
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: <span class="flag">${POSTGRES_PASSWORD}</span>
+      <span class="key">POSTGRES_DB</span>: appdb
+    <span class="key">volumes</span>:
+      - <span class="key">pgdata</span>:/var/lib/postgresql/data
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U postgres"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">timeout</span>: 3s
+      <span class="key">retries</span>: 5
+
+  <span class="key">redis</span>:
+    <span class="key">image</span>: redis:7-alpine
+    <span class="key">volumes</span>:
+      - <span class="key">redisdata</span>:/data
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"redis-cli"</span>, <span class="str">"ping"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">timeout</span>: 3s
+      <span class="key">retries</span>: 5
+
+<span class="key">volumes</span>:
+  <span class="key">pgdata</span>:
+  <span class="key">redisdata</span>:</pre>
+
+      <span class="tag-good">.env file (gitignored, referenced above via ${...} interpolation)</span>
+      <pre class="good"><span class="com">POSTGRES_PASSWORD=change_me_locally</span></pre>
+
+      <span class="tag-good">FastAPI side — reading the wired env vars (app/config.py)</span>
+      <pre class="good"><span class="kw">import</span> os
+
+<span class="kw">class</span> <span class="cls">Settings</span>:
+    database_url: str = os.environ[<span class="str">"DATABASE_URL"</span>]   <span class="com"># fail fast if missing, don't silently default</span>
+    redis_url: str = os.environ[<span class="str">"REDIS_URL"</span>]
+
+settings = Settings()</pre>
+    </div>
+
+    <div class="tabpane" id="stack-trap">
+      <div class="trap">
+        <div class="head">⚠ INTERVIEWER TRAPS</div>
+        <p><b>Trap — "localhost" inside a container:</b> the single most common real bug in this exact setup. Inside the <code>api</code> container, <code>localhost</code> refers to the <code>api</code> container ITSELF, not the host machine and not the <code>db</code> container — each container has its own network namespace (straight from the Architecture &amp; Internals guide). The connection string must use the Compose <b>service name</b> (<code>db</code>, <code>redis</code>) as the hostname, which Compose's embedded DNS resolves to the right container's IP on the shared network.</p>
+        <p><b>Trap — depends_on without `condition: service_healthy`:</b> a plain <code>depends_on: [db]</code> list only sequences container START, not application readiness — Postgres's process can be running while it's still doing WAL recovery/initialization for a second or more. This is exactly why real Compose files pair `depends_on: condition: service_healthy` with an actual `healthcheck:` on the dependency — skipping this is the textbook cause of "works on `restart`, fails on fresh `up`".</p>
+        <p><b>Trap — hardcoded secrets directly in the compose file:</b> same "layers are immutable" family of trap as the plain-Docker guide, but for a different reason here — a compose file is usually committed to git, so any inline password is a committed secret, visible in history forever even if later changed. Use `env_file:` pointing at a gitignored `.env`, or Docker/Swarm secrets for anything beyond local dev.</p>
+        <p><b>Trap — no named volumes on db/redis:</b> without them, `docker compose down` followed by `up` (a completely routine action) creates fresh, empty containers — since there's no volume, all data is gone. This is the Compose-flavored version of the "why did my database lose all its data on redeploy" trap from the plain-Docker guide.</p>
+      </div>
+    </div>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Build the good version above with a minimal FastAPI app. Run <code>docker compose up</code> on a clean checkout (no prior containers/volumes) and confirm the API doesn't crash on startup. Then deliberately remove the healthcheck/condition to reproduce the race condition, and explain out loud why it's intermittent rather than consistent.</p>
+    </div>
+  </section>
+
+  <!-- 3. NETWORKING -->
+  <section class="section" id="sec-networking">
+    <div class="eyebrow">Step 3 of 4</div>
+    <h2>Compose Networking</h2>
+    <p class="subtitle">Service discovery by service name; internal vs exposed ports.</p>
+
+    <div class="def">Every service in a Compose file is attached to the project's default network (or any custom networks you declare) automatically. Compose configures its embedded DNS so that <b>the service name itself resolves to that service's container IP</b> — this is the single most important fact in this whole section, and it's what makes hardcoded IPs completely unnecessary.</div>
+
+    <span class="tag-good">Service discovery — proven with real commands</span>
+    <pre class="cmd">docker compose up -d
+docker compose exec api ping -c 2 db          <span class="com"># resolves "db" to the db container's IP automatically</span>
+docker compose exec api sh -c <span class="str">"getent hosts redis"</span>  <span class="com"># same DNS resolution, different tool</span>
+docker network inspect <span class="flag">$(basename $PWD)</span>_default   <span class="com"># see every container attached, with their IPs</span></pre>
+
+    <h3>Internal (container-to-container) vs exposed (host-published) ports</h3>
+    <div class="grid2">
+      <div class="cheat"><h4>Internal traffic (container ↔ container)</h4><p>Any container on the same Compose network can reach any OTHER container on ANY port that container is listening on — no `ports:` entry required at all. <code>api</code> connects to <code>db:5432</code> purely because they share a network and Postgres listens on 5432 inside its own container — nothing about `ports:` is involved in this path.</p></div>
+      <div class="cheat"><h4>External traffic (host/browser ↔ container)</h4><p>Only reachable if the service has a `ports:` entry publishing it to the host. This is why in the Section 2 example, `db` and `redis` correctly have NO `ports:` entry (nothing outside Docker needs to reach them directly) while `api` does (your browser/curl needs to reach it).</p></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="net-bad">❌ Over-exposed — every service published to host</button>
+      <button class="tabbtn" data-pane="net-good">✅ Only the gateway/API is published</button>
+    </div>
+    <div class="tabpane active" id="net-bad">
+      <span class="tag-bad">BAD — unnecessarily exposing internal-only services</span>
+      <pre class="bad"><span class="key">services</span>:
+  <span class="key">api</span>:
+    <span class="key">ports</span>: [<span class="str">"8000:8000"</span>]
+  <span class="key">db</span>:
+    <span class="key">ports</span>: [<span class="str">"5432:5432"</span>]     <span class="com"># now reachable from ANYONE on your network, not just `api`</span>
+  <span class="key">redis</span>:
+    <span class="key">ports</span>: [<span class="str">"6379:6379"</span>]     <span class="com"># same problem — unnecessary attack surface</span></pre>
+    </div>
+    <div class="tabpane" id="net-good">
+      <span class="tag-good">GOOD — internal-only services stay internal-only</span>
+      <pre class="good"><span class="key">services</span>:
+  <span class="key">api</span>:
+    <span class="key">ports</span>: [<span class="str">"8000:8000"</span>]     <span class="com"># the only thing that needs to be reachable from outside Docker</span>
+  <span class="key">db</span>:
+    <span class="com"># no ports: — `api` still reaches it via db:5432 over the internal network</span>
+  <span class="key">redis</span>:
+    <span class="com"># same — reachable internally as redis:6379, never exposed to the host</span>
+
+<span class="com"># need to inspect the DB from your host machine during dev? Use `docker compose exec`
+# instead of publishing the port:</span>
+<span class="com"># docker compose exec db psql -U postgres -d appdb</span></pre>
+    </div>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "why publish ports on internal-only services at all?":</b> the direct security question. Every `ports:` entry is a new host-level attack surface — a database published on the host's 5432 is reachable by literally anything else on that machine/network, not just your API container. A well-designed compose file publishes ONLY the entry points (gateway/API), and reaches internal services (db, redis, internal microservices) purely via the internal Compose network.</p>
+      <p><b>Trap — confusing "port not published" with "port not reachable":</b> a very common misread — an un-published port is unreachable from the HOST/outside world, but fully reachable from every other container on the same Compose network. Candidates sometimes wrongly assume they need to add `ports:` for services to talk to each other — they don't; that's what the shared network already does for free.</p>
+      <p><b>Trap — same port number across services isn't a conflict internally:</b> two different services can both listen on their own container's port 8000 with zero conflict, since each has an isolated network namespace — a conflict only happens if you try to PUBLISH two services to the same HOST port.</p>
+    </div>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Take the Section 2 stack, remove any `ports:` entries from `db` and `redis` if present, confirm the API still works end-to-end, then try to connect to Postgres directly from your host machine's terminal (outside Docker) and confirm it correctly fails — demonstrating the internal/exposed distinction concretely rather than just reciting it.</p>
+    </div>
+  </section>
+
+  <!-- 4. MICROSERVICES CAPSTONE -->
+  <section class="section" id="sec-microservices">
+    <div class="eyebrow">Step 4 of 4 — apply everything</div>
+    <h2>Capstone: 4 Microservices + API Gateway</h2>
+    <p class="subtitle">Each microservice owns its own Postgres and Redis — the database-per-service pattern, containerized end to end.</p>
+
+    <div class="def">
+      <b>System shape:</b> one public-facing <b>API Gateway</b> reverse-proxies to four independent microservices — <b>User Service</b>, <b>Order Service</b>, <b>Product Service</b>, <b>Notification Service</b> — each with its OWN Postgres database and its OWN Redis instance (no shared DB, the core rule of the database-per-service pattern). Only the gateway is published to the host; everything else communicates over an internal Compose network by service name.
+    </div>
+
+    <h3>Why database-per-service, and what it costs</h3>
+    <div class="grid2">
+      <div class="cheat"><h4>Why</h4><p>Each service owns its data exclusively — no other service can bypass its API and query its tables directly. This keeps services independently deployable/scalable and prevents silent coupling through a shared schema.</p></div>
+      <div class="cheat"><h4>Cost</h4><p>No cross-service SQL joins — cross-service data access must go through that service's API (or async events). Multi-service transactions need a saga/compensating-transaction pattern instead of a single DB transaction. Interviewers may ask you to name this trade-off explicitly.</p></div>
+    </div>
+
+    <h3>Directory layout</h3>
+    <pre class="cmd">project-root/
+├── docker-compose.yml
+├── .env
+├── gateway/
+│   └── Dockerfile              (nginx or a thin FastAPI reverse proxy)
+├── user-service/
+│   ├── Dockerfile
+│   └── app/
+├── order-service/
+│   ├── Dockerfile
+│   └── app/
+├── product-service/
+│   ├── Dockerfile
+│   └── app/
+└── notification-service/
+    ├── Dockerfile
+    └── app/</pre>
+
+    <span class="tag-good">FULL docker-compose.yml — annotated</span>
+    <pre class="good"><span class="key">services</span>:
+
+  <span class="com"># ---------- Gateway: the ONLY service published to the host ----------</span>
+  <span class="key">gateway</span>:
+    <span class="key">build</span>: ./gateway
+    <span class="key">ports</span>:
+      - <span class="str">"8080:80"</span>                    <span class="com"># the single public entry point for the whole system</span>
+    <span class="key">depends_on</span>:
+      <span class="key">user-service</span>:      { <span class="key">condition</span>: service_healthy }
+      <span class="key">order-service</span>:     { <span class="key">condition</span>: service_healthy }
+      <span class="key">product-service</span>:   { <span class="key">condition</span>: service_healthy }
+      <span class="key">notification-service</span>: { <span class="key">condition</span>: service_healthy }
+    <span class="key">networks</span>:
+      - <span class="key">public-net</span>                  <span class="com"># faces the host</span>
+      - <span class="key">backend-net</span>                 <span class="com"># AND can reach every microservice internally</span>
+
+  <span class="com"># ---------- User Service + its OWN Postgres + Redis ----------</span>
+  <span class="key">user-service</span>:
+    <span class="key">build</span>: ./user-service
+    <span class="key">environment</span>:
+      <span class="key">DATABASE_URL</span>: postgresql://postgres:<span class="flag">${USER_DB_PASSWORD}</span>@user-db:5432/userdb
+      <span class="key">REDIS_URL</span>: redis://user-redis:6379/0
+    <span class="key">depends_on</span>:
+      <span class="key">user-db</span>:    { <span class="key">condition</span>: service_healthy }
+      <span class="key">user-redis</span>: { <span class="key">condition</span>: service_healthy }
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"curl"</span>, <span class="str">"-f"</span>, <span class="str">"http://localhost:8000/health"</span>]
+      <span class="key">interval</span>: 10s
+      <span class="key">timeout</span>: 3s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>:
+      - <span class="key">backend-net</span>                 <span class="com"># NOT on public-net — unreachable from the host directly</span>
+
+  <span class="key">user-db</span>:
+    <span class="key">image</span>: postgres:16-alpine
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: <span class="flag">${USER_DB_PASSWORD}</span>
+      <span class="key">POSTGRES_DB</span>: userdb
+    <span class="key">volumes</span>:
+      - <span class="key">user-db-data</span>:/var/lib/postgresql/data
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U postgres"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]     <span class="com"># DB is reachable ONLY by user-service, not even by other microservices</span>
+
+  <span class="key">user-redis</span>:
+    <span class="key">image</span>: redis:7-alpine
+    <span class="key">volumes</span>:
+      - <span class="key">user-redis-data</span>:/data
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"redis-cli"</span>, <span class="str">"ping"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="com"># ---------- Order Service + its OWN Postgres + Redis (identical shape) ----------</span>
+  <span class="key">order-service</span>:
+    <span class="key">build</span>: ./order-service
+    <span class="key">environment</span>:
+      <span class="key">DATABASE_URL</span>: postgresql://postgres:<span class="flag">${ORDER_DB_PASSWORD}</span>@order-db:5432/orderdb
+      <span class="key">REDIS_URL</span>: redis://order-redis:6379/0
+      <span class="key">USER_SERVICE_URL</span>: http://user-service:8000   <span class="com"># cross-service calls also go by service name</span>
+    <span class="key">depends_on</span>:
+      <span class="key">order-db</span>:    { <span class="key">condition</span>: service_healthy }
+      <span class="key">order-redis</span>: { <span class="key">condition</span>: service_healthy }
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"curl"</span>, <span class="str">"-f"</span>, <span class="str">"http://localhost:8000/health"</span>]
+      <span class="key">interval</span>: 10s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">order-db</span>:
+    <span class="key">image</span>: postgres:16-alpine
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: <span class="flag">${ORDER_DB_PASSWORD}</span>
+      <span class="key">POSTGRES_DB</span>: orderdb
+    <span class="key">volumes</span>: [<span class="key">order-db-data</span>:/var/lib/postgresql/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U postgres"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">order-redis</span>:
+    <span class="key">image</span>: redis:7-alpine
+    <span class="key">volumes</span>: [<span class="key">order-redis-data</span>:/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"redis-cli"</span>, <span class="str">"ping"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="com"># ---------- Product Service + its OWN Postgres + Redis (same pattern) ----------</span>
+  <span class="key">product-service</span>:
+    <span class="key">build</span>: ./product-service
+    <span class="key">environment</span>:
+      <span class="key">DATABASE_URL</span>: postgresql://postgres:<span class="flag">${PRODUCT_DB_PASSWORD}</span>@product-db:5432/productdb
+      <span class="key">REDIS_URL</span>: redis://product-redis:6379/0
+    <span class="key">depends_on</span>:
+      <span class="key">product-db</span>:    { <span class="key">condition</span>: service_healthy }
+      <span class="key">product-redis</span>: { <span class="key">condition</span>: service_healthy }
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"curl"</span>, <span class="str">"-f"</span>, <span class="str">"http://localhost:8000/health"</span>]
+      <span class="key">interval</span>: 10s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">product-db</span>:
+    <span class="key">image</span>: postgres:16-alpine
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: <span class="flag">${PRODUCT_DB_PASSWORD}</span>
+      <span class="key">POSTGRES_DB</span>: productdb
+    <span class="key">volumes</span>: [<span class="key">product-db-data</span>:/var/lib/postgresql/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U postgres"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">product-redis</span>:
+    <span class="key">image</span>: redis:7-alpine
+    <span class="key">volumes</span>: [<span class="key">product-redis-data</span>:/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"redis-cli"</span>, <span class="str">"ping"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="com"># ---------- Notification Service + its OWN Postgres + Redis (same pattern) ----------</span>
+  <span class="key">notification-service</span>:
+    <span class="key">build</span>: ./notification-service
+    <span class="key">environment</span>:
+      <span class="key">DATABASE_URL</span>: postgresql://postgres:<span class="flag">${NOTIFICATION_DB_PASSWORD}</span>@notification-db:5432/notificationdb
+      <span class="key">REDIS_URL</span>: redis://notification-redis:6379/0
+    <span class="key">depends_on</span>:
+      <span class="key">notification-db</span>:    { <span class="key">condition</span>: service_healthy }
+      <span class="key">notification-redis</span>: { <span class="key">condition</span>: service_healthy }
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"curl"</span>, <span class="str">"-f"</span>, <span class="str">"http://localhost:8000/health"</span>]
+      <span class="key">interval</span>: 10s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">notification-db</span>:
+    <span class="key">image</span>: postgres:16-alpine
+    <span class="key">environment</span>:
+      <span class="key">POSTGRES_PASSWORD</span>: <span class="flag">${NOTIFICATION_DB_PASSWORD}</span>
+      <span class="key">POSTGRES_DB</span>: notificationdb
+    <span class="key">volumes</span>: [<span class="key">notification-db-data</span>:/var/lib/postgresql/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"pg_isready -U postgres"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+  <span class="key">notification-redis</span>:
+    <span class="key">image</span>: redis:7-alpine
+    <span class="key">volumes</span>: [<span class="key">notification-redis-data</span>:/data]
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD"</span>, <span class="str">"redis-cli"</span>, <span class="str">"ping"</span>]
+      <span class="key">interval</span>: 5s
+      <span class="key">retries</span>: 5
+    <span class="key">networks</span>: [<span class="key">backend-net</span>]
+
+<span class="com"># ---------- Networks: gateway spans both, everything else backend-only ----------</span>
+<span class="key">networks</span>:
+  <span class="key">public-net</span>:                         <span class="com"># only the gateway is on this one</span>
+  <span class="key">backend-net</span>:                        <span class="com"># internal only — no service on this network is ever published to the host</span>
+    <span class="key">internal</span>: <span class="kw">true</span>                     <span class="com"># hard-blocks outbound internet access too — defense in depth</span>
+
+<span class="com"># ---------- Volumes: one pair per service, total isolation ----------</span>
+<span class="key">volumes</span>:
+  <span class="key">user-db-data</span>:
+  <span class="key">user-redis-data</span>:
+  <span class="key">order-db-data</span>:
+  <span class="key">order-redis-data</span>:
+  <span class="key">product-db-data</span>:
+  <span class="key">product-redis-data</span>:
+  <span class="key">notification-db-data</span>:
+  <span class="key">notification-redis-data</span>:</pre>
+
+    <span class="tag-cmd">.env (gitignored — all 4 DB passwords)</span>
+    <pre class="cmd">USER_DB_PASSWORD=change_me_user
+ORDER_DB_PASSWORD=change_me_order
+PRODUCT_DB_PASSWORD=change_me_product
+NOTIFICATION_DB_PASSWORD=change_me_notification</pre>
+
+    <span class="tag-good">Minimal nginx gateway config (gateway/nginx.conf) — routes by path prefix</span>
+    <pre class="good"><span class="kw">events</span> {}
+<span class="kw">http</span> {
+  <span class="kw">server</span> {
+    <span class="kw">listen</span> 80;
+
+    <span class="kw">location</span> /users/ {
+      proxy_pass http://user-service:8000/;       <span class="com"># "user-service" resolved via Compose DNS</span>
+    }
+    <span class="kw">location</span> /orders/ {
+      proxy_pass http://order-service:8000/;
+    }
+    <span class="kw">location</span> /products/ {
+      proxy_pass http://product-service:8000/;
+    }
+    <span class="kw">location</span> /notifications/ {
+      proxy_pass http://notification-service:8000/;
+    }
+  }
+}</pre>
+
+    <span class="tag-good">gateway/Dockerfile</span>
+    <pre class="good"><span class="kw">FROM</span> nginx:1.27-alpine
+<span class="kw">COPY</span> nginx.conf /etc/nginx/nginx.conf
+<span class="kw">EXPOSE</span> 80</pre>
+
+    <span class="tag-good">Each microservice's Dockerfile (identical shape, e.g. user-service/Dockerfile)</span>
+    <pre class="good"><span class="kw">FROM</span> python:3.12-slim <span class="kw">AS</span> builder
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> requirements.txt .
+<span class="kw">RUN</span> pip install --no-cache-dir --user -r requirements.txt
+
+<span class="kw">FROM</span> python:3.12-slim
+<span class="kw">RUN</span> useradd --create-home appuser
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> --from=builder /root/.local /home/appuser/.local
+<span class="kw">COPY</span> --chown=appuser:appuser . .
+<span class="kw">ENV</span> PATH=/home/appuser/.local/bin:<span class="flag">$PATH</span>
+<span class="kw">USER</span> appuser
+<span class="kw">EXPOSE</span> 8000
+<span class="kw">CMD</span> [<span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>, <span class="str">"--port"</span>, <span class="str">"8000"</span>]</pre>
+
+    <span class="tag-good">FastAPI service — health endpoint used by the healthcheck above</span>
+    <pre class="good"><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+
+app = FastAPI()
+
+<span class="kw">@app.get</span>(<span class="str">"/health"</span>)
+<span class="kw">def</span> <span class="fn">health</span>():
+    <span class="kw">return</span> {<span class="str">"status"</span>: <span class="str">"ok"</span>}   <span class="com"># extend to actually ping DB/Redis for a real readiness check</span></pre>
+
+    <span class="tag-cmd">Build, run, verify the whole system</span>
+    <pre class="cmd">docker compose up -d --build
+docker compose ps                              <span class="com"># confirm all 13 containers are healthy: gateway + 4 services + 4 dbs + 4 redis</span>
+
+curl localhost:8080/users/health                <span class="com"># through the gateway → user-service</span>
+curl localhost:8080/orders/health               <span class="com"># through the gateway → order-service</span>
+
+docker compose exec order-service sh -c <span class="str">"getent hosts user-service"</span>
+<span class="com"># proves order-service CAN reach user-service — same backend-net</span>
+
+docker compose exec order-service sh -c <span class="str">"getent hosts user-db"</span>
+<span class="com"># by design this should FAIL — order-service should never resolve/reach ANOTHER
+# service's database directly, only user-service itself can reach user-db.
+# (in this simple flat backend-net example everyone technically CAN resolve it —
+# see the trap below for the stronger per-service network isolation pattern)</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS — capstone-level</div>
+      <p><b>Trap — "if everything's on backend-net, can't order-service just connect directly to user-db anyway?":</b> yes, in the version above — a flat shared internal network gives every service line-of-sight to every other service's database, even though nothing SHOULD use it that way. A stronger design puts each service + its own db/redis on its OWN dedicated network (e.g. `user-net`, `order-net`), with ONLY the gateway (or nothing) bridging across — true network-level enforcement of "no service touches another service's database," not just a convention. If asked to harden this design live, this is the answer to reach for.</p>
+      <p><b>Trap — "why does the gateway need to be on two networks?":</b> because it's the only component that legitimately needs to both face the host (public-net) AND reach every internal service (backend-net) — this is exactly why it's the only service with two `networks:` entries, and exactly why no other service should have a foot on `public-net` at all.</p>
+      <p><b>Trap — 8 databases from one Postgres image, isn't that wasteful?:</b> a fair challenge — in a real resource-constrained environment you might run one shared Postgres SERVER with 4 separate DATABASES/schemas and 4 separate credentials, which is a lighter-weight compromise. The strict "one Postgres container per service" version above is the textbook database-per-service pattern; knowing the trade-off (true isolation vs resource cost) and being able to argue either side is what's actually being tested.</p>
+      <p><b>Trap — cross-service calls hardcoding a URL scheme/port that later changes:</b> `USER_SERVICE_URL: http://user-service:8000` works today, but if `order-service` has this baked into multiple places instead of one config module, a future move to HTTPS or a different port becomes a multi-file find-and-replace — same SRP-style lesson from the LLD guides applies here: one central settings/config object per service, not scattered hardcoded URLs.</p>
+      <p><b>Trap — no resource limits anywhere in this file:</b> straight from the plain-Docker Architecture &amp; Internals section — without `deploy.resources.limits` (Compose's equivalent of `--memory`/`--cpus`), any one of these 13 containers can starve the whole host. A genuinely production-ready version of this file sets memory/CPU limits per service, especially the databases.</p>
+    </div>
+
+    <h3>Capstone self-check</h3>
+    <ul class="checklist">
+      <li>Only the gateway has a `ports:` entry — every other service is internal-only</li>
+      <li>Every service has its own dedicated Postgres AND Redis — no shared database</li>
+      <li>Every db/redis has a named volume — survives `docker compose down` (without -v)</li>
+      <li>Every dependency uses `condition: service_healthy`, backed by a real `healthcheck:`</li>
+      <li>All passwords come from a gitignored `.env`, never hardcoded in the compose file</li>
+      <li>Cross-service calls (order → user) go through service-name DNS, never an IP or localhost</li>
+      <li>backend-net is marked `internal: true` — no accidental outbound/inbound host exposure</li>
+      <li>Can explain the database-per-service trade-off (no cross-service joins, saga pattern for multi-service transactions) out loud</li>
+      <li>Can explain how you'd harden network isolation further (per-service networks) if asked to go deeper live</li>
+    </ul>
+
+    <div class="practice">
+      <div class="head">TRY IT — the real assignment</div>
+      <p>Implement this for real with minimal FastAPI stubs (just a `/health` endpoint and one trivial CRUD route per service is enough). Get all 13 containers to a healthy state from a clean `docker compose up -d --build`, then deliberately break one healthcheck and observe how `depends_on` correctly prevents the gateway (and dependent services) from starting until it recovers.</p>
+    </div>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section class="section" id="sec-cheat">
+    <div class="eyebrow">Quick recall — before you go in</div>
+    <h2>Cheat Sheet</h2>
+
+    <h3>Commands</h3>
+    <table>
+      <tr><th>Category</th><th>Commands</th></tr>
+      <tr><td class="pat">Lifecycle</td><td>docker compose up -d --build · docker compose down · docker compose down -v · docker compose restart &lt;svc&gt;</td></tr>
+      <tr><td class="pat">Inspect</td><td>docker compose ps · docker compose logs -f &lt;svc&gt; · docker compose exec &lt;svc&gt; sh · docker compose config</td></tr>
+      <tr><td class="pat">Build</td><td>docker compose build · docker compose build --no-cache &lt;svc&gt;</td></tr>
+    </table>
+
+    <h3>One-line answers to the questions most likely to be asked directly</h3>
+    <table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td class="pat">Is Compose a container runtime?</td><td>No — it's a client-side orchestrator that generates plain docker network/volume/run calls against the same dockerd.</td></tr>
+      <tr><td class="pat">How do services find each other?</td><td>Compose's embedded DNS resolves each service name to its container's IP on the shared network — no hardcoded IPs needed.</td></tr>
+      <tr><td class="pat">Does depends_on wait for readiness?</td><td>Not by default — only start order. Use `condition: service_healthy` + a real healthcheck for true readiness gating.</td></tr>
+      <tr><td class="pat">ports: vs expose:?</td><td>ports: publishes to the HOST (iptables DNAT, same as `docker run -p`). expose: is documentation only — container-to-container traffic works on any port without it.</td></tr>
+      <tr><td class="pat">Why "localhost" fails inside a container?</td><td>Each container has its own network namespace — localhost refers to itself, not the host or a sibling container. Use the service name instead.</td></tr>
+      <tr><td class="pat">What's database-per-service, and its cost?</td><td>Each microservice owns its own DB exclusively — no cross-service joins; multi-service transactions need a saga pattern instead.</td></tr>
+      <tr><td class="pat">How do you stop one service reaching another's DB?</td><td>Put each service + its own db/redis on a dedicated network, not one shared flat backend network.</td></tr>
+    </table>
+
+    <div class="def" style="margin-top:10px;">
+      <b>Meta-trap across this whole guide:</b> almost every Compose "gotcha" is really a plain-Docker networking/volume fact wearing YAML. "localhost inside a container," "why didn't my data survive a restart," "why can two services share a port number" — none of these are Compose-specific; Compose just makes it easy to hit them faster because it's spinning up many containers at once instead of one. If you're solid on the plain-Docker networking/volumes internals, most of this guide is translation, not new material.
+    </div>
+  </section>
+
+  <footer class="foot"></footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click',()=>{
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('sec-'+item.dataset.section).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+document.querySelectorAll('.tabs').forEach(tabgroup=>{
+  tabgroup.querySelectorAll('.tabbtn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const parent = btn.closest('.section');
+      tabgroup.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+      parent.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      parent.querySelector('#'+btn.dataset.pane).classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Docker — Production Concepts &amp; Practice</title>
+<style>
+:root{
+  --bg:#12141A;--panel:#181B22;--panel2:#1E222B;--line:#2A2F3A;--ink:#E7E9EE;--dim:#8B92A3;
+  --amber:#E8A33D;--cyan:#5FD4D0;--red:#E5636B;--green:#6FCF97;--violet:#B9A6FF;--blue:#5B9FE8;
+  --mono: ui-monospace,'SFMono-Regular','JetBrains Mono',Menlo,Consolas,monospace;
+  --sans: -apple-system,'Segoe UI',Roboto,'IBM Plex Sans',Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+.wrap{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:20px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.brand{padding:0 20px 18px 20px;border-bottom:1px solid var(--line);margin-bottom:8px;}
+.brand .tag{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;}
+.brand h1{font-size:17px;margin:6px 0 0 0;line-height:1.3;}
+.catlabel{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;padding:16px 20px 6px 20px;}
+.navitem{display:flex;gap:10px;align-items:center;padding:9px 20px;cursor:pointer;font-size:13px;color:var(--dim);border-left:3px solid transparent;transition:.15s;}
+.navitem:hover{color:var(--ink);background:var(--panel2);}
+.navitem.active{color:var(--ink);border-left-color:var(--amber);background:var(--panel2);font-weight:600;}
+.navitem .letter{font-family:var(--mono);width:22px;height:22px;border-radius:5px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--amber);border:1px solid var(--line);flex-shrink:0;}
+.navitem.active .letter{background:var(--amber);color:#1a1200;}
+main{padding:36px 44px;max-width:980px;}
+.section{display:none;}
+.section.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px;text-transform:uppercase;}
+h2{font-size:28px;margin:6px 0 2px 0;}
+h3{font-size:17px;margin:26px 0 8px 0;color:var(--ink);}
+.subtitle{color:var(--dim);font-size:14.5px;margin-bottom:22px;}
+.def{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:8px;padding:16px 18px;font-size:14.5px;line-height:1.6;margin-bottom:20px;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tabbtn{font-family:var(--mono);font-size:12px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--dim);cursor:pointer;}
+.tabbtn.active{color:var(--ink);border-color:var(--amber);background:var(--panel2);}
+.tabpane{display:none;}
+.tabpane.active{display:block;animation:fade .2s ease;}
+pre{background:#0E1015;border:1px solid var(--line);border-radius:9px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.6px;line-height:1.62;margin:0 0 16px 0;white-space:pre;}
+pre.bad{border-left:3px solid var(--red);}
+pre.good{border-left:3px solid var(--green);}
+pre.cmd{border-left:3px solid var(--blue);}
+.tag-bad{color:var(--red);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-good{color:var(--green);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.tag-cmd{color:var(--blue);font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:1px;}
+.kw{color:#C792EA;}.str{color:#C3E88D;}.com{color:#546072;}.fn{color:#82AAFF;}.cls{color:#FFCB6B;}.num{color:#F78C6C;}.flag{color:#82AAFF;}
+.trap{background:linear-gradient(180deg,#231A0F,#1c150c);border:1px solid #4a3418;border-radius:9px;padding:16px 18px;margin:18px 0;}
+.trap .head{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--amber);font-weight:700;letter-spacing:1px;margin-bottom:8px;}
+.trap p{margin:6px 0;font-size:13.8px;line-height:1.6;color:#EDD9B5;}
+.practice{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:18px;margin-top:20px;}
+.practice .head{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;font-weight:700;margin-bottom:8px;}
+.practice p{font-size:13.8px;line-height:1.6;color:var(--ink);}
+.reveal{margin-top:10px;}
+.reveal summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim);padding:8px 0;}
+.reveal summary:hover{color:var(--ink);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:800px){.grid2{grid-template-columns:1fr;}.wrap{grid-template-columns:1fr;}.side{position:relative;height:auto;}}
+.cheat{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px;}
+.cheat h4{margin:0 0 6px 0;font-size:14px;color:var(--amber);}
+.cheat p{margin:0;font-size:13px;color:var(--dim);line-height:1.55;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 18px 0;}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+th{color:var(--amber);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;}
+td{color:var(--dim);}
+td.pat{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12.5px;}
+.checklist{list-style:none;padding:0;margin:10px 0;}
+.checklist li{font-size:13.5px;color:var(--ink);padding:6px 0 6px 26px;position:relative;line-height:1.55;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--amber);font-family:var(--mono);}
+.roadmap{display:flex;flex-direction:column;gap:10px;margin:16px 0;}
+.rstep{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px;}
+.rnum{font-family:var(--mono);font-size:13px;color:var(--amber);border:1px solid var(--line);background:var(--panel2);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rstep h4{margin:0 0 3px 0;font-size:14px;}
+.rstep p{margin:0;font-size:13px;color:var(--dim);line-height:1.5;}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;color:var(--dim);margin-left:8px;}
+footer.foot{padding:20px 20px 4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side" id="side">
+    <div class="brand">
+      <div class="tag">BACKEND · DOCKER PREP</div>
+      <h1>Docker — Production Concepts</h1>
+    </div>
+    <div class="navitem active" data-section="roadmap"><span class="letter">i</span>Roadmap</div>
+    <div class="navitem" data-section="architecture"><span class="letter">0</span>Architecture &amp; Internals</div>
+    <div class="navitem" data-section="images"><span class="letter">1</span>Images &amp; Containers</div>
+    <div class="navitem" data-section="dockerfile"><span class="letter">2</span>Dockerfile</div>
+    <div class="navitem" data-section="portcli"><span class="letter">3</span>Port Mapping &amp; CLI</div>
+    <div class="navitem" data-section="networks"><span class="letter">4</span>Networks, Volumes, Env Vars</div>
+    <div class="navitem" data-section="multistage"><span class="letter">5</span>Multi-stage Builds</div>
+    <div class="navitem" data-section="capstone"><span class="letter">6</span>Capstone: Containerize Your App</div>
+    <div class="navitem" data-section="cheat"><span class="letter">✓</span>Command &amp; Concept Cheat Sheet</div>
+  </div>
+
+  <main>
+
+  <!-- ROADMAP -->
+  <section class="section active" id="sec-roadmap">
+    <div class="eyebrow">Study roadmap</div>
+    <h2>Docker for backend interviews — full path</h2>
+    <p class="subtitle">Ordered so each concept builds on the last. Images/containers first because everything else is vocabulary built on that distinction.</p>
+    <div class="def">This guide goes deep enough that "explain the difference between X and Y", "what does this flag do", or "what's actually happening under the hood when I run this" should never catch you off guard. Every concept section pairs the practical usage with the internals that produce it — not just commands, but the architecture (dockerd/containerd/runc), the kernel primitives (namespaces, cgroups), and the filesystem mechanics (OverlayFS, copy-on-write) that make them work. Compose is intentionally excluded — covered separately later.</div>
+
+    <div class="roadmap">
+      <div class="rstep"><span class="rnum">0</span><div><h4>Architecture &amp; Internals <span class="pill">how it actually works</span></h4><p>Client/daemon split, containerd, runc, OCI spec, namespaces, cgroups, OverlayFS, copy-on-write — what's really happening under every command you run.</p></div></div>
+      <div class="rstep"><span class="rnum">1</span><div><h4>Images &amp; Containers <span class="pill">foundation</span></h4><p>The image vs container distinction, layers, tagging strategy — the mental model everything else sits on top of.</p></div></div>
+      <div class="rstep"><span class="rnum">2</span><div><h4>Dockerfile <span class="pill">core skill</span></h4><p>Instruction set, layer caching order, minimizing image size, choosing a base image.</p></div></div>
+      <div class="rstep"><span class="rnum">3</span><div><h4>Port Mapping &amp; CLI <span class="pill">daily use</span></h4><p><code>-p host:container</code>, and the commands you'll run dozens of times a day: ps, logs, exec, build, run.</p></div></div>
+      <div class="rstep"><span class="rnum">4</span><div><h4>Networks, Volumes, Env Vars <span class="pill">production</span></h4><p>Bridge networking, bind mounts vs named volumes, passing secrets safely — where naive setups become security/data-loss traps.</p></div></div>
+      <div class="rstep"><span class="rnum">5</span><div><h4>Multi-stage Builds <span class="pill">optimization</span></h4><p>Separate build and runtime stages so your shipped image doesn't carry compilers and dev dependencies.</p></div></div>
+      <div class="rstep"><span class="rnum">6</span><div><h4>Capstone <span class="pill">apply it</span></h4><p>Write a full production-ready Dockerfile for a real backend app, end to end, applying everything above.</p></div></div>
+    </div>
+  </section>
+
+  <!-- 0. ARCHITECTURE & INTERNALS -->
+  <section class="section" id="sec-architecture">
+    <div class="eyebrow">Step 0 of 6 — read this before anything else</div>
+    <h2>Architecture &amp; Internals</h2>
+    <p class="subtitle">Knowing commands isn't the same as understanding what happens when you run them. This is what separates "I've used Docker" from "I understand Docker" in an interview.</p>
+
+    <h3>The component stack — what actually runs when you type `docker run`</h3>
+    <div class="def">Docker isn't one program. It's a client talking to a daemon, which delegates to a container runtime, which delegates to the Linux kernel. Knowing this chain is the single most-tested "internals" question.</div>
+
+    <pre class="cmd">docker CLI  (client)
+   │  REST API call over a Unix socket (/var/run/docker.sock) or TCP
+   ▼
+dockerd  (Docker daemon / Engine)
+   │  handles image builds, networks, volumes, API — delegates actual
+   │  container execution downstream
+   ▼
+containerd  (separate daemon, CNCF project, not Docker-specific)
+   │  manages container lifecycle: pull images, manage storage,
+   │  supervise running containers — talks to a per-container "shim"
+   ▼
+containerd-shim
+   │  a small long-lived process per container — becomes the container's
+   │  parent so containerd itself can restart without killing containers
+   ▼
+runc  (OCI-compliant low-level runtime)
+   │  does the actual kernel work ONCE per container start: creates
+   │  namespaces, sets up cgroups, then execs your process — then EXITS
+   ▼
+Linux kernel  (namespaces, cgroups, capabilities — see below)</pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "what actually creates the container?":</b> a lot of candidates say "the Docker daemon" and stop there. The precise answer: <code>dockerd</code> delegates to <code>containerd</code>, which spawns a <code>containerd-shim</code> per container, which invokes <code>runc</code> — <code>runc</code> is the low-level tool that actually makes the kernel syscalls to create namespaces/cgroups and exec your process, then exits immediately. The shim stays alive to hold the container's file descriptors and report exit status, which is exactly why you can restart the Docker daemon without killing running containers.</p>
+      <p><b>Trap — "is Docker the only container runtime?":</b> Docker popularized containers but <code>runc</code> is an implementation of the <b>OCI (Open Container Initiative) runtime spec</b> — an open standard. Kubernetes doesn't use Docker's daemon directly anymore (it uses containerd or CRI-O via the CRI interface) — knowing this shows you understand Docker is one implementation among several standardized ones, not "what containers are."</p>
+      <p><b>Trap — client/server means the CLI isn't required to run containers:</b> since the CLI just talks to the daemon over a socket/API, anything that speaks the Docker API (a CI system, a orchestrator, another host over TCP) can control containers without the <code>docker</code> binary at all. This is also a security detail: exposing the Docker socket to a container gives it root-equivalent control over the host.</p>
+    </div>
+
+    <h3>Container vs Virtual Machine — the question every JD assumes you can answer</h3>
+    <div class="grid2">
+      <div class="cheat"><h4>Virtual Machine</h4><p>Hypervisor virtualizes hardware; each VM runs its own full OS kernel. Strong isolation, but heavy — each VM has its own kernel, boots in seconds/minutes, and duplicates OS-level resources.</p></div>
+      <div class="cheat"><h4>Container</h4><p>All containers on a host share the SAME kernel. Isolation comes from kernel features (namespaces + cgroups), not a separate kernel. Starts in milliseconds, far less overhead — but isolation is weaker than a VM's (a kernel-level exploit can affect the host).</p></div>
+    </div>
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "so a container is just a lightweight VM"?:</b> this is wrong and interviewers know it's a common misconception. A container is fundamentally a <b>regular process</b> on the host, just with restricted visibility (namespaces) and restricted resource usage (cgroups) — there's no virtualized hardware and no separate kernel. This is exactly why <code>docker run alpine uname -a</code> shows the HOST's kernel version, not some container-specific kernel.</p>
+      <p><b>Trap — "can I run a Windows container on a Linux host natively?":</b> no — since containers share the host kernel, a Linux container needs a Linux kernel and a Windows container needs a Windows kernel. Docker Desktop on Mac/Windows actually runs a lightweight Linux VM under the hood specifically to provide a Linux kernel for Linux containers — worth knowing this is why Docker Desktop's architecture differs from Docker on native Linux.</p>
+    </div>
+
+    <h3>Namespaces — how a container gets its own isolated "view" of the system</h3>
+    <div class="def">A <b>namespace</b> is a Linux kernel feature that limits what a process can SEE. It's not a security sandbox by itself — it just means the process gets its own isolated instance of some global resource (a PID tree, a network stack, a mount table), rather than seeing the host's real one. This is the primary mechanism that makes a process "feel" like it's alone on a machine.</div>
+
+    <table>
+      <tr><th>Namespace</th><th>What it isolates</th><th>What this means in practice</th></tr>
+      <tr><td class="pat">PID</td><td>Process IDs</td><td>The container's first process becomes PID 1 inside its own namespace, even though it has a different, ordinary PID on the host. This is why killing the container's PID 1 stops the whole container.</td></tr>
+      <tr><td class="pat">NET</td><td>Network stack</td><td>Own network interfaces, IP address, routing table, ports. This is what lets two containers both bind port 3000 without conflict — each has its own isolated network namespace.</td></tr>
+      <tr><td class="pat">MNT</td><td>Mount points / filesystem view</td><td>The container sees its own root filesystem (from the image layers), not the host's. Bind mounts/volumes are how you deliberately punch a hole through this isolation.</td></tr>
+      <tr><td class="pat">UTS</td><td>Hostname &amp; domain name</td><td>Container can have its own hostname (usually the container ID) independent of the host's.</td></tr>
+      <tr><td class="pat">IPC</td><td>Inter-process communication (shared memory, semaphores)</td><td>Prevents a container's processes from accidentally sharing memory segments with unrelated host/container processes.</td></tr>
+      <tr><td class="pat">USER</td><td>User &amp; group IDs</td><td>Lets a process be root INSIDE the container's namespace while mapping to a non-privileged, unprivileged UID on the actual host — a key rootless-container security technique.</td></tr>
+    </table>
+
+    <pre class="cmd"><span class="com"># see it yourself — namespaces are real files under /proc</span>
+docker run -d --name ns-demo alpine sleep 1000
+docker inspect -f <span class="str">'{{.State.Pid}}'</span> ns-demo      <span class="com"># get the container's PID on the HOST</span>
+ls -l /proc/&lt;that_pid&gt;/ns/               <span class="com"># each entry (pid, net, mnt, uts, ipc, user) is a namespace handle</span>
+
+<span class="com"># prove PID isolation:</span>
+docker exec ns-demo ps aux                <span class="com"># inside: sleep is PID 1</span>
+ps aux | grep sleep                       <span class="com"># on host: same process has a completely different, ordinary PID</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "namespaces = security sandbox"?:</b> namespaces provide isolation of VIEW, not a hardened security boundary by themselves. A process still runs on the same kernel — a kernel vulnerability can be exploited to escape namespace isolation entirely. Real container security combines namespaces + cgroups + capabilities dropping + seccomp profiles + (ideally) running as non-root — not namespaces alone. If asked "are containers as secure as VMs," the honest answer is "not by default, and not for the same reasons."</p>
+      <p><b>Trap — "why does my container show PID 1 as MY app, and does that matter?":</b> this connects directly back to the exec-form CMD trap from the Multi-stage/Capstone sections — being PID 1 inside the PID namespace means your process is responsible for reaping zombie processes and directly receiving signals like SIGTERM. If your CMD is in shell form, PID 1 is actually <code>/bin/sh</code>, and your real app is a child process that Docker's stop signal may never reach properly.</p>
+    </div>
+
+    <h3>Cgroups — how a container is limited, not just isolated</h3>
+    <div class="def"><b>cgroups</b> (control groups) are the kernel mechanism that LIMITS and ACCOUNTS FOR resource usage — CPU, memory, disk I/O, network — per process group. Where namespaces control what a process can see, cgroups control what it can use. This is what stops one noisy container from starving the whole host.</div>
+
+    <pre class="cmd">docker run -d --name limited --memory=256m --cpus=0.5 myapp
+<span class="com"># under the hood, Docker writes these limits into the container's
+# cgroup files, e.g. /sys/fs/cgroup/memory/docker/&lt;id&gt;/memory.limit_in_bytes
+# the KERNEL enforces this, not Docker itself — Docker just configures it</span>
+
+docker stats limited                     <span class="com"># live view of actual cgroup-tracked usage vs limit</span>
+docker inspect limited | grep -i memory  <span class="com"># see the configured limits</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "what happens if a container exceeds its memory limit?":</b> the kernel's OOM (out-of-memory) killer terminates a process inside that cgroup — usually the container's main process, killing the container. This is different from a host-wide OOM situation; the limit creates a hard ceiling scoped to just that container.</p>
+      <p><b>Trap — "if I don't set limits, is the container unlimited?":</b> yes, by default a container can use as much CPU/memory as the host has available — a very common real production incident is a container with no memory limit that leaks and eventually starves other containers or the host itself. Setting resource limits is a baseline "production ready" expectation, same tier as non-root USER and HEALTHCHECK.</p>
+    </div>
+
+    <h3>Image layers, OverlayFS &amp; copy-on-write — how the "shared layers" claim from Section 1 is actually implemented</h3>
+    <div class="def">Docker images use a <b>union filesystem</b> — most commonly <b>OverlayFS</b> on Linux — to stack multiple read-only layers and present them as one merged filesystem. When a container runs, Docker adds one more layer on top: a thin, writable layer unique to that container.</div>
+
+    <pre class="cmd">Container's view (merged, what the process sees)
+   ▲
+   │  writable layer  (container-specific, "upperdir" in OverlayFS terms)
+   ├──────────────────────────────
+   │  image layer N  (read-only)   ┐
+   │  image layer N-1 (read-only)  │  these are the SAME files on disk
+   │  ...                          │  for every container started from
+   │  image layer 1  (read-only)   │  this image — shared, not duplicated
+   │  base image layer (read-only) ┘</pre>
+
+    <div class="def">This is <b>copy-on-write (CoW)</b>: reading a file that exists in a lower read-only layer just reads it directly — no copying happens. Only when a container WRITES to (or deletes) a file that exists in a lower layer does OverlayFS copy it up into the container's own writable layer first, then apply the change there. The original read-only layer is never touched — which is exactly why the same image layer can be safely shared across many running containers simultaneously.</div>
+
+    <pre class="cmd"><span class="com"># see it directly on a Linux host running Docker with the overlay2 driver:</span>
+docker info | grep -i <span class="str">"Storage Driver"</span>      <span class="com"># confirm you're on overlay2 (the modern default)</span>
+docker inspect &lt;container&gt; | grep -A5 GraphDriver
+<span class="com"># shows MergedDir, UpperDir (writable), LowerDir (read-only, often multiple, colon-separated)</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "why is writing to a file in a container slower the first time?":</b> the copy-up cost. The very first write to a large file that originates in a read-only layer requires copying the ENTIRE file into the writable layer before the write can apply — a large file with a tiny modification still incurs a full-file copy-up. This is a real, sometimes-asked performance nuance, and part of why databases should use volumes (which bypass the union filesystem entirely) rather than write directly into the container's layered filesystem.</p>
+      <p><b>Trap — "so deleting a file in a container frees that space from the image?":</b> no. Deleting a file that exists in a read-only lower layer doesn't remove it from that layer — OverlayFS instead creates a special "whiteout" marker file in the writable layer that hides it from the merged view. The underlying image layer, and its disk usage, is completely unchanged; this is exactly why "delete the file in a later RUN" doesn't shrink the image or remove a secret from history (same fact underlying the secrets and size traps from earlier sections).</p>
+      <p><b>Trap — confusing the storage driver with volumes:</b> volumes are deliberately NOT part of the union filesystem/copy-on-write layering at all — they're mounted directly, bypassing OverlayFS entirely. This is part of why volumes are both faster for write-heavy workloads (databases) and why data in them survives independent of any image layer.</p>
+    </div>
+
+    <h3>How networking actually works under the hood</h3>
+    <div class="def">The default bridge network (<code>docker0</code>) is a real Linux virtual bridge device. Each container gets a <b>veth (virtual ethernet) pair</b> — one end inside the container's network namespace, the other attached to the bridge on the host. Port publishing (<code>-p</code>) is implemented with <b>iptables NAT rules</b> that Docker inserts automatically.</div>
+
+    <pre class="cmd">ip addr show docker0                     <span class="com"># the virtual bridge itself, visible on the HOST</span>
+docker run -d --name net-demo -p 8080:80 nginx
+iptables -t nat -L -n | grep 8080        <span class="com"># see the DNAT rule Docker inserted for you</span>
+<span class="com"># conceptually: host:8080 → DNAT → container's veth → docker0 bridge → container's eth0:80</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "how is -p actually implemented?":</b> not magic — it's a standard Linux iptables DNAT (destination NAT) rule, automatically managed by Docker. This is also why manually flushing iptables rules on a Docker host (e.g. a security team "cleaning up" firewall rules) can silently break all of Docker's port publishing — a real production gotcha worth mentioning if it comes up.</p>
+      <p><b>Trap — "why is bridge networking slower than host networking?":</b> every packet in/out of a bridged container crosses the veth pair and goes through the bridge plus NAT translation — extra overhead compared to <code>--network host</code>, where the container shares the host's network namespace directly with zero translation, at the cost of losing port isolation (the container now competes for host ports directly, and loses the "same port on multiple containers" ability from Section 3).</p>
+    </div>
+
+    <h3>What `docker build` actually does (classic vs BuildKit)</h3>
+    <div class="def">Modern Docker builds use <b>BuildKit</b> (default since Docker 23+), which builds a <b>dependency graph</b> of instructions rather than executing them strictly top-to-bottom — this is what enables parallel building of independent stages in a multi-stage Dockerfile, better cache reuse, and the <code>--mount=type=secret</code> feature used in the Networks/Volumes/Env section.</div>
+    <pre class="cmd">DOCKER_BUILDKIT=1 docker build .          <span class="com"># explicit — but it's the default on modern Docker anyway</span>
+docker buildx build --platform linux/amd64,linux/arm64 -t myapp:1.0 .
+<span class="com"># buildx (BuildKit's CLI frontend) can build multi-architecture images
+# in one command — worth knowing this exists if targeting both Intel/AMD and ARM (Apple Silicon, AWS Graviton)</span></pre>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Start a container, then on the host: find its PID with <code>docker inspect</code>, look at its namespace handles under <code>/proc/&lt;pid&gt;/ns/</code>, confirm the storage driver with <code>docker info</code>, and find the iptables DNAT rule created for a container you ran with <code>-p</code>. Being able to actually point at each of these on a real machine is worth more than reciting the theory.</p>
+    </div>
+  </section>
+
+  <!-- 1. IMAGES & CONTAINERS -->
+  <section class="section" id="sec-images">
+    <div class="eyebrow">Step 1 of 6</div>
+    <h2>Images &amp; Containers</h2>
+    <p class="subtitle">The distinction that every other Docker concept depends on.</p>
+
+    <div class="def">
+      An <b>image</b> is a read-only, layered filesystem snapshot — your app's code, its dependencies, and the instructions to run it, built once from a Dockerfile. A <b>container</b> is a running (or stopped) instance of an image, with a thin writable layer on top for any runtime changes. One image → many containers, the same way one class → many objects. Stop a container and its writable layer's changes are gone unless you committed or mounted a volume.
+    </div>
+
+    <h3>Layers, concretely</h3>
+    <p style="font-size:13.8px;color:var(--dim);line-height:1.6;">Each instruction in a Dockerfile that changes the filesystem (<code>RUN</code>, <code>COPY</code>, <code>ADD</code>) creates a new, cached, read-only layer stacked on the previous one. Docker uses a <b>union filesystem</b> to present all layers as one merged view. This is exactly why layer <i>order</i> matters for caching (covered in Dockerfile section) — and why images with the same base share layers on disk, saving space.</p>
+
+    <h3>Tagging images properly</h3>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="tag-bad">❌ Common mistake</button>
+      <button class="tabbtn" data-pane="tag-good">✅ Production practice</button>
+    </div>
+    <div class="tabpane active" id="tag-bad">
+      <span class="tag-bad">BAD — relying on :latest in production</span>
+      <pre class="bad">docker build -t myapp .              <span class="com"># implicitly tags myapp:latest</span>
+docker run myapp                     <span class="com"># which "latest" though? depends on what was last built/pulled locally</span>
+<span class="com"># :latest is NOT "the newest version" — it's just a default tag name.
+# Two different machines can have two completely different images both called "latest".
+# In production this makes rollbacks and reproducibility impossible.</span></pre>
+    </div>
+    <div class="tabpane" id="tag-good">
+      <span class="tag-good">GOOD — explicit, immutable, traceable tags</span>
+      <pre class="good"><span class="com"># Tag with semantic version AND git commit SHA for full traceability</span>
+docker build -t myregistry/myapp:1.4.2 -t myregistry/myapp:a1b2c3d .
+
+<span class="com"># Push both tags so you can roll back to an exact commit if needed</span>
+docker push myregistry/myapp:1.4.2
+docker push myregistry/myapp:a1b2c3d
+
+<span class="com"># Deploy pinned to the exact tag, never :latest</span>
+docker run myregistry/myapp:1.4.2
+
+<span class="com"># Common convention: also maintain a floating tag for "current stable"
+# but never use it as the ONLY tag — always pair with an immutable one</span>
+docker tag myregistry/myapp:1.4.2 myregistry/myapp:stable</pre>
+    </div>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "what happens to data in a stopped container?":</b> the writable layer persists as long as the container exists (even stopped), but is destroyed on <code>docker rm</code>. If asked "how do I persist data across container recreation," the answer is volumes, not "just don't delete the container" — containers are meant to be disposable/ephemeral by design.</p>
+      <p><b>Trap — "is :latest the newest image?":</b> a very common trick question. <code>latest</code> is just a tag string like any other; if a Dockerfile doesn't set an explicit tag, Docker defaults to naming it <code>latest</code>, but nothing guarantees it points to the most recently built version across different hosts/registries.</p>
+      <p><b>Trap — confusing image size on disk with "logical" size:</b> because of layer sharing, <code>docker images</code> showing 5 images at 200MB each doesn't mean 1GB of actual disk — shared base layers are stored once. Knowing this explains why minimizing layers and choosing a shared base image matters for real infrastructure cost.</p>
+    </div>
+    <div class="cheat"><h4>↳ Internals link</h4><p>The layer sharing described here is implemented via OverlayFS + copy-on-write — see <b>Architecture &amp; Internals</b> for exactly how that works on disk and why deleting a file doesn't shrink an image.</p></div>
+
+    <span class="tag-cmd">KEY COMMANDS</span>
+    <pre class="cmd">docker images                        <span class="com"># list local images</span>
+docker image inspect myapp:1.4.2     <span class="com"># view layers, config, env, entrypoint</span>
+docker history myapp:1.4.2           <span class="com"># see each layer + its size, oldest to newest</span>
+docker rmi myapp:1.4.2               <span class="com"># remove an image</span>
+docker ps -a                         <span class="com"># list ALL containers, including stopped</span>
+docker rm <span class="flag">$(docker ps -aq)</span>          <span class="com"># remove all stopped containers</span>
+docker system df                     <span class="com"># disk usage breakdown: images, containers, volumes, cache</span></pre>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Build any image locally, then run <code>docker history &lt;image&gt;</code> and identify which instruction created the largest layer. Then re-tag it with a semantic version + a short git-style hash, and explain out loud why you'd push both tags rather than just one.</p>
+    </div>
+  </section>
+
+  <!-- 2. DOCKERFILE -->
+  <section class="section" id="sec-dockerfile">
+    <div class="eyebrow">Step 2 of 6</div>
+    <h2>Dockerfile</h2>
+    <p class="subtitle">Layer caching order, minimizing image size, choosing a good base image.</p>
+
+    <h3>Layer caching order — the single highest-leverage skill</h3>
+    <div class="def">Docker caches each layer and reuses it on rebuild <b>if the instruction and its inputs are unchanged</b>. The moment one layer's cache is invalidated, <b>every layer after it</b> is rebuilt too — regardless of whether they actually changed. So: order instructions from <b>least frequently changing → most frequently changing</b>.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="cache-bad">❌ Cache-busting order</button>
+      <button class="tabbtn" data-pane="cache-good">✅ Cache-friendly order</button>
+      <button class="tabbtn" data-pane="cache-trap">🎯 Trap</button>
+    </div>
+    <div class="tabpane active" id="cache-bad">
+      <span class="tag-bad">BAD — copying everything before installing deps</span>
+      <pre class="bad"><span class="kw">FROM</span> python:3.12-slim
+
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> . .                     <span class="com"># copies EVERYTHING, including source that changes every commit</span>
+<span class="kw">RUN</span> pip install -r requirements.txt   <span class="com"># cache invalidated on every single code change → full reinstall every build</span>
+
+<span class="kw">CMD</span> [<span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>]</pre>
+    </div>
+    <div class="tabpane" id="cache-good">
+      <span class="tag-good">GOOD — dependency files copied (and cached) separately from source</span>
+      <pre class="good"><span class="kw">FROM</span> python:3.12-slim
+
+<span class="kw">WORKDIR</span> /app
+
+<span class="com"># Copy ONLY dependency manifest first — changes rarely</span>
+<span class="kw">COPY</span> requirements.txt .
+<span class="kw">RUN</span> pip install --no-cache-dir -r requirements.txt   <span class="com"># this layer stays CACHED as long as requirements.txt doesn't change</span>
+
+<span class="com"># Copy source LAST — changes on every commit, so only THIS layer rebuilds</span>
+<span class="kw">COPY</span> . .
+
+<span class="kw">RUN</span> useradd --create-home appuser
+<span class="kw">USER</span> appuser                   <span class="com"># drop root — see security trap below</span>
+<span class="kw">EXPOSE</span> 8000
+<span class="kw">CMD</span> [<span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>, <span class="str">"--port"</span>, <span class="str">"8000"</span>]</pre>
+    </div>
+    <div class="tabpane" id="cache-trap">
+      <div class="trap">
+        <div class="head">⚠ INTERVIEWER TRAPS</div>
+        <p><b>Trap — "why is my build slow even though I only changed one line of code?":</b> a classic diagnostic question. If dependency install happens after a full source copy, changing any source file invalidates that layer and forces reinstalling every dependency from scratch on every build. Splitting manifest-copy from source-copy is the fix, and interviewers want to hear you name this specifically.</p>
+        <p><b>Trap — unpinned <code>requirements.txt</code>:</b> production Dockerfiles should install from a fully pinned lockfile (exact versions, e.g. via <code>pip-compile</code>, <code>poetry.lock</code>, or <code>uv.lock</code>), not loose version ranges — loose ranges can silently pull a different version on every rebuild and drift between environments, breaking reproducibility.</p>
+      </div>
+    </div>
+
+    <h3>Minimizing image size</h3>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="size-bad">❌ Bloated</button>
+      <button class="tabbtn" data-pane="size-good">✅ Slim, production-minded</button>
+    </div>
+    <div class="tabpane active" id="size-bad">
+      <span class="tag-bad">BAD — full OS base, cache left behind, unnecessary layers</span>
+      <pre class="bad"><span class="kw">FROM</span> ubuntu:22.04                     <span class="com"># ~78MB base before you've installed anything</span>
+
+<span class="kw">RUN</span> apt-get update
+<span class="kw">RUN</span> apt-get install -y python3 python3-pip
+<span class="kw">RUN</span> pip3 install fastapi uvicorn[standard] sqlalchemy
+<span class="com"># apt cache and pip cache both left inside the image, bloating every layer</span>
+
+<span class="kw">COPY</span> . /app
+<span class="kw">CMD</span> [<span class="str">"python3"</span>, <span class="str">"-m"</span>, <span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>]</pre>
+    </div>
+    <div class="tabpane" id="size-good">
+      <span class="tag-good">GOOD — slim base, combined RUN, caches cleaned in the same layer</span>
+      <pre class="good"><span class="kw">FROM</span> python:3.12-slim                <span class="com"># purpose-built, much smaller than ubuntu+python</span>
+
+<span class="kw">WORKDIR</span> /app
+
+<span class="kw">COPY</span> requirements.txt .
+<span class="com"># Combine update+install+cleanup into ONE RUN so the cleanup
+# actually reduces THIS layer's size (separate RUNs can't undo a prior layer's bloat)</span>
+<span class="kw">RUN</span> pip install --no-cache-dir -r requirements.txt
+
+<span class="kw">COPY</span> . .
+<span class="kw">RUN</span> useradd --create-home appuser
+<span class="kw">USER</span> appuser
+<span class="kw">EXPOSE</span> 8000
+<span class="kw">CMD</span> [<span class="str">"gunicorn"</span>, <span class="str">"-w"</span>, <span class="str">"4"</span>, <span class="str">"-k"</span>, <span class="str">"uvicorn.workers.UvicornWorker"</span>, <span class="str">"-b"</span>, <span class="str">"0.0.0.0:8000"</span>, <span class="str">"app.main:app"</span>]
+<span class="com"># app.main:app → FastAPI() instance named "app" inside app/main.py, run via
+# gunicorn as a process manager wrapping uvicorn's ASGI worker class</span></pre>
+    </div>
+
+    <h3>Choosing a good base image</h3>
+    <table>
+      <tr><th>Base</th><th>Size (approx)</th><th>When to use</th></tr>
+      <tr><td class="pat">ubuntu / debian (full)</td><td>~70-120MB</td><td>Need broad OS tooling/apt packages; debugging convenience &gt; size</td></tr>
+      <tr><td class="pat">python:3.12-slim</td><td>~45-80MB</td><td>Default sane choice — trimmed OS, has Python, still has a shell for debugging</td></tr>
+      <tr><td class="pat">alpine variants (python:3.12-alpine)</td><td>~5-15MB base</td><td>Smallest images; BUT uses musl libc, not glibc — native-dependency Python packages (psycopg2, numpy/pandas, cryptography) can fail to build or need extra build tools. Vet before committing.</td></tr>
+      <tr><td class="pat">distroless (gcr.io/distroless/python3)</td><td>~50MB</td><td>Runtime-only, no shell, no package manager — smallest attack surface for final production stage; you cannot <code>docker exec</code> a shell into it for debugging</td></tr>
+      <tr><td class="pat">scratch</td><td>0MB</td><td>Only for fully static binaries (e.g. compiled Go) with zero runtime dependencies — not usable for a CPython app, which needs the interpreter and shared libs</td></tr>
+    </table>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "just use alpine everywhere for size":</b> a tempting-sounding but naive answer. Alpine's musl libc can break native compiled dependencies (common with Python packages like <code>psycopg2</code>, <code>numpy</code>, <code>cryptography</code>) and increase build time (compiling from source instead of using prebuilt manylinux wheels, which target glibc). The nuanced answer: alpine is great for simple pure-Python apps, but "slim" variants or multi-stage builds (next section) are often the better trade-off for real FastAPI backends with native deps.</p>
+      <p><b>Trap — one RUN per apt-get command:</b> <code>RUN apt-get update</code> then a separate <code>RUN apt-get install</code> in later layers can install stale/broken packages if the update layer is cached from days ago but install runs fresh — always chain them in a single <code>RUN</code> with <code>&amp;&amp;</code> so they execute together and cache/invalidate together.</p>
+      <p><b>Trap — not cleaning package manager cache in the SAME layer:</b> running <code>rm -rf /var/lib/apt/lists/*</code> in a <i>later</i> RUN doesn't shrink the image — the earlier layer with the cache is already baked in and still counted. Cleanup must happen in the same RUN instruction as the install.</p>
+    </div>
+
+    <h3>Full Dockerfile instruction reference (things you must recognize instantly)</h3>
+    <table>
+      <tr><th>Instruction</th><th>What it does / gotcha</th></tr>
+      <tr><td class="pat">FROM</td><td>Sets base image. Can appear multiple times for multi-stage builds.</td></tr>
+      <tr><td class="pat">WORKDIR</td><td>Sets working directory for subsequent instructions; creates it if missing. Prefer over <code>RUN cd</code> (which doesn't persist between RUN layers).</td></tr>
+      <tr><td class="pat">COPY vs ADD</td><td>COPY is the preferred default — plain file copy. ADD additionally can fetch URLs and auto-extract tar archives — "magic" behavior that surprises people; use COPY unless you specifically need ADD's extraction feature.</td></tr>
+      <tr><td class="pat">RUN</td><td>Executes at BUILD time, creates a new layer. Used for installing deps.</td></tr>
+      <tr><td class="pat">CMD</td><td>Default command when container starts; can be overridden by <code>docker run</code> args. Only the LAST CMD in a Dockerfile takes effect.</td></tr>
+      <tr><td class="pat">ENTRYPOINT</td><td>Also runs at container start, but NOT easily overridden by run args (args get appended instead of replacing it). Often combined with CMD for default arguments.</td></tr>
+      <tr><td class="pat">EXPOSE</td><td>Documentation only — does NOT actually publish the port. Real publishing happens via <code>docker run -p</code>.</td></tr>
+      <tr><td class="pat">ENV</td><td>Sets environment variable, persists into the running container and is visible via <code>docker inspect</code> — never put secrets here (see Networks/Volumes/Env section).</td></tr>
+      <tr><td class="pat">ARG</td><td>Build-time only variable, NOT available in the running container unless also assigned to an ENV. Good for build-time config, bad for runtime secrets (still visible in image history!).</td></tr>
+      <tr><td class="pat">USER</td><td>Drops from root to a named/numeric user for the rest of the build and the running container — critical production security practice.</td></tr>
+      <tr><td class="pat">VOLUME</td><td>Declares a mount point; Docker creates an anonymous volume there if none is bound at runtime.</td></tr>
+      <tr><td class="pat">HEALTHCHECK</td><td>Defines how Docker checks container health (used by orchestrators to know when to restart/route traffic).</td></tr>
+    </table>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Take any Dockerfile you've written before (or write a basic one now for a simple FastAPI "hello world" app). Reorder it for optimal caching, switch the base image to a slim variant, combine RUN instructions, and add a non-root USER. Then run <code>docker history</code> before and after and compare layer count and size.</p>
+    </div>
+  </section>
+
+  <!-- 3. PORT MAPPING & CLI -->
+  <section class="section" id="sec-portcli">
+    <div class="eyebrow">Step 3 of 6</div>
+    <h2>Port Mapping &amp; Everyday CLI</h2>
+    <p class="subtitle">-p host:container, and the commands you'll type more than any others.</p>
+
+    <h3>Port mapping</h3>
+    <div class="def"><code>EXPOSE</code> in a Dockerfile is documentation. Actual traffic routing from your machine to the container happens only via <code>-p HOST_PORT:CONTAINER_PORT</code> at <code>docker run</code> time. The container's internal port is whatever your app binds to inside its own network namespace; the host port is what you actually hit in a browser/curl.</div>
+
+    <pre class="cmd">docker run -p 8080:3000 myapp
+<span class="com"># host machine's :8080 → forwarded to → container's :3000
+# curl localhost:8080  works
+# curl localhost:3000  fails, UNLESS something else on host also listens there</span>
+
+docker run -p 127.0.0.1:8080:3000 myapp
+<span class="com"># binds ONLY to localhost interface — safer default for local dev,
+# prevents exposing the port on all network interfaces</span>
+
+docker run -P myapp
+<span class="com"># capital -P auto-publishes ALL exposed ports to random high host ports
+# — convenient for quick testing, unpredictable for anything else</span>
+
+docker port &lt;container_name&gt;
+<span class="com"># shows the actual host:container mapping for a running container</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "my app inside the container binds to localhost, why can't I reach it?":</b> a very common real bug. If the app inside the container binds to <code>127.0.0.1</code> instead of <code>0.0.0.0</code>, it only accepts connections from within its own network namespace — Docker's port forwarding can't reach it because the forward arrives as if from outside. Fix: bind the app to <code>0.0.0.0</code> inside the container.</p>
+      <p><b>Trap — confusing which side is which in -p:</b> it's always <code>HOST:CONTAINER</code>, left to right. Get it backwards and you'll map a port nothing is listening on.</p>
+      <p><b>Trap — forgetting multiple containers can't share the same host port:</b> if two containers both try to bind host port 8080, the second <code>docker run</code> fails outright — a common source of confusion when running multiple instances without different host ports (or without a reverse proxy / orchestrator in front).</p>
+    </div>
+
+    <h3>Everyday CLI — commands you'll run constantly</h3>
+    <span class="tag-cmd">LIFECYCLE</span>
+    <pre class="cmd">docker build -t myapp:dev .              <span class="com"># build image from Dockerfile in current dir</span>
+docker run -d --name web -p 8080:3000 myapp:dev
+<span class="com"># -d detached (background), --name gives it a friendly name instead of a random one</span>
+docker stop web                          <span class="com"># graceful shutdown (SIGTERM, then SIGKILL after timeout)</span>
+docker start web                         <span class="com"># restart a stopped (not removed) container</span>
+docker restart web
+docker rm web                            <span class="com"># remove a stopped container</span>
+docker rm -f web                         <span class="com"># force-remove even if running</span></pre>
+
+    <span class="tag-cmd">INSPECTION &amp; DEBUGGING</span>
+    <pre class="cmd">docker ps                                <span class="com"># running containers only</span>
+docker ps -a                             <span class="com"># all containers, including stopped/exited</span>
+docker logs web                          <span class="com"># stdout/stderr from the container's main process</span>
+docker logs -f web                       <span class="com"># follow logs live, like tail -f</span>
+docker logs --tail 100 web               <span class="com"># last 100 lines only</span>
+docker exec -it web sh                   <span class="com"># open an interactive shell INSIDE a running container</span>
+docker exec web env                      <span class="com"># run a one-off command inside the container, e.g. check env vars</span>
+docker inspect web                       <span class="com"># full JSON: network settings, mounts, env, config — everything</span>
+docker stats                             <span class="com"># live CPU/memory/network usage per container</span>
+docker top web                           <span class="com"># processes running inside the container</span>
+docker diff web                          <span class="com"># files changed vs the image (writable layer changes)</span>
+docker cp web:/app/logs/error.log .      <span class="com"># copy a file OUT of a running container to host</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — <code>docker exec -it</code> vs <code>docker attach</code>:</b> <code>exec</code> starts a NEW process inside the container (safe to exit without killing the app) — the right tool for "let me poke around." <code>attach</code> connects to the container's EXISTING main process stdin/stdout — exiting it (Ctrl+C) can send a signal that kills the main process. Interviewers ask this specifically because using attach when you meant exec is a classic way to accidentally kill a production container.</p>
+      <p><b>Trap — not knowing docker stop has a grace period:</b> <code>docker stop</code> sends SIGTERM, waits (default 10s), then sends SIGKILL if the process hasn't exited. If your app doesn't handle SIGTERM to shut down gracefully (close DB connections, finish in-flight requests), it gets hard-killed anyway after the timeout — an important production readiness detail interviewers probe for.</p>
+      <p><b>Trap — "why did my container exit immediately after starting?":</b> Docker containers run as long as their PID 1 process runs — the moment that process exits, the container stops, regardless of background processes you may have started inside it. A common beginner bug is a Dockerfile CMD that runs a setup script and exits, instead of execing into the actual long-running server process.</p>
+    </div>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Run any image with <code>-d</code>, then without looking anything up: check its logs, exec into a shell, inspect its port mapping via <code>docker port</code>, check live resource usage with <code>docker stats</code>, then stop it and explain what signal was sent and why a slow-to-shutdown app might get killed anyway.</p>
+    </div>
+  </section>
+
+  <!-- 4. NETWORKS, VOLUMES, ENV VARS -->
+  <section class="section" id="sec-networks">
+    <div class="eyebrow">Step 4 of 6</div>
+    <h2>Networks, Volumes &amp; Env Vars</h2>
+    <p class="subtitle">Bridge networking, bind mounts vs named volumes, passing secrets safely.</p>
+
+    <h3>Bridge networking</h3>
+    <div class="def">By default, <code>docker run</code> attaches a container to the default <b>bridge</b> network — an internal virtual network on the host. Containers on the same bridge network can reach each other, but only by IP (not by name) on the default bridge. Creating a <b>custom bridge network</b> gets you automatic DNS resolution by container name — this is the production-correct way to let services talk to each other.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="net-bad">❌ Default bridge, hardcoded IPs</button>
+      <button class="tabbtn" data-pane="net-good">✅ Custom network, DNS by name</button>
+    </div>
+    <div class="tabpane active" id="net-bad">
+      <span class="tag-bad">BAD — relying on container IPs on the default bridge</span>
+      <pre class="bad">docker run -d --name db postgres
+docker run -d --name api myapi
+<span class="com"># api's code has to hardcode db's IP address, e.g. 172.17.0.2
+# — this IP is NOT guaranteed stable across restarts</span></pre>
+    </div>
+    <div class="tabpane" id="net-good">
+      <span class="tag-good">GOOD — custom network gives free DNS by container name</span>
+      <pre class="good">docker network create app-net
+
+docker run -d --name db --network app-net postgres
+docker run -d --name api --network app-net -e DB_HOST=db myapi
+<span class="com"># inside "api" container, the hostname "db" resolves automatically
+# via Docker's embedded DNS — no hardcoded IPs, survives restarts</span>
+
+docker network ls                       <span class="com"># list all networks</span>
+docker network inspect app-net          <span class="com"># see connected containers, subnet, gateway</span>
+docker network connect app-net some_container   <span class="com"># attach a running container to a network</span></pre>
+    </div>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "why can't my two containers talk by name?":</b> the #1 networking gotcha. On the default bridge network, name-based DNS resolution does NOT work — only on user-defined networks. If containers are on the default bridge, they must use IPs (fragile) or be moved to a custom network (correct fix).</p>
+      <p><b>Trap — confusing network isolation with total isolation:</b> containers on different Docker networks can't reach each other by default, but they can still all reach the outside internet unless explicitly restricted — network isolation between containers isn't the same as isolation from the internet.</p>
+    </div>
+    <div class="cheat"><h4>↳ Internals link</h4><p>Every custom bridge network is a real Linux bridge device with veth pairs and iptables rules underneath — see <b>Architecture &amp; Internals</b> for the exact mechanics of how -p and container-to-container routing are implemented at the kernel level.</p></div>
+
+    <h3>Bind mounts vs named volumes</h3>
+    <table>
+      <tr><th></th><th>Bind mount</th><th>Named volume</th></tr>
+      <tr><td class="pat">What it is</td><td>Maps a specific host filesystem path directly into the container</td><td>Docker-managed storage area, lives under Docker's own data directory</td></tr>
+      <tr><td class="pat">Syntax</td><td><code>-v /host/path:/container/path</code></td><td><code>-v myvolume:/container/path</code></td></tr>
+      <tr><td class="pat">Best for</td><td>Local development — live-reload source code without rebuilding the image</td><td>Production persistent data — databases, uploaded files</td></tr>
+      <tr><td class="pat">Portability</td><td>Tied to host's exact directory structure — breaks across machines/CI</td><td>Portable — Docker manages the actual location, works the same everywhere</td></tr>
+      <tr><td class="pat">Performance (non-Linux)</td><td>Can be notably slower on Docker Desktop (Mac/Windows) due to filesystem translation</td><td>Native performance since Docker fully manages it</td></tr>
+    </table>
+
+    <pre class="cmd"><span class="com"># bind mount — great for local dev, live-editing source without rebuild</span>
+docker run -v <span class="flag">$(pwd)</span>/src:/app/src myapp
+
+<span class="com"># named volume — production data that must survive container removal</span>
+docker volume create pgdata
+docker run -v pgdata:/var/lib/postgresql/data postgres
+
+docker volume ls                        <span class="com"># list all named volumes</span>
+docker volume inspect pgdata            <span class="com"># see actual host path Docker uses internally</span>
+docker volume rm pgdata                 <span class="com"># delete — irreversible, deletes the data too</span>
+docker volume prune                     <span class="com"># remove ALL unused volumes — be careful in shared environments</span></pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "why did my database lose all its data on redeploy?":</b> the classic production incident. If a database container was run WITHOUT a volume, all data lived only in the container's writable layer, and a routine <code>docker rm</code> + recreate (standard in redeploys) wiped everything. Any stateful service MUST use a named volume (or external managed storage) — never rely on the container's own writable layer for data that must survive.</p>
+      <p><b>Trap — bind mount hiding the image's own files:</b> if you bind-mount a host directory over a path that already has files baked into the image (e.g. a <code>.venv</code> virtual environment created at build time), the bind mount fully replaces that directory's contents with the host's — which may be empty or missing dependencies, causing "works in the image, breaks when I add my dev volume" confusion. Common fix pattern: mount source code but use a separate anonymous volume for <code>.venv</code>/<code>site-packages</code> so it isn't shadowed, or simply install dependencies into the image and only bind-mount the app source, not the whole project root.</p>
+      <p><b>Trap — <code>docker volume prune</code> in a shared/production host:</b> this silently deletes every volume not currently attached to a running container — including ones that will be needed on next deploy. Interviewers may ask "what's dangerous about this command" specifically to see if you understand it's unscoped by default.</p>
+    </div>
+
+    <h3>Passing environment variables — and secrets — safely</h3>
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="env-bad">❌ Insecure</button>
+      <button class="tabbtn" data-pane="env-good">✅ Production-safe</button>
+    </div>
+    <div class="tabpane active" id="env-bad">
+      <span class="tag-bad">BAD — secrets baked into the image or visible everywhere</span>
+      <pre class="bad"><span class="com"># Dockerfile — NEVER do this:</span>
+<span class="kw">ENV</span> DATABASE_PASSWORD=supersecret123
+<span class="com"># baked into the image itself — visible to anyone who can `docker history`
+# or `docker inspect` the image, even if you "remove" it in a later layer
+# (it still exists in the earlier layer's history)</span>
+
+<span class="com"># Also bad — passing secrets as build ARG:</span>
+<span class="kw">ARG</span> API_KEY
+<span class="com"># ARG values ARE visible in `docker history` unless using BuildKit secret mounts</span>
+
+<span class="com"># Also risky — plaintext on the command line:</span>
+docker run -e DB_PASSWORD=supersecret123 myapp
+<span class="com"># visible in shell history, and in `ps aux` output on the host for the run command,
+# and in `docker inspect` output for that container</span></pre>
+    </div>
+    <div class="tabpane" id="env-good">
+      <span class="tag-good">GOOD — secrets injected at runtime, never baked into layers</span>
+      <pre class="good"><span class="com"># .env file (gitignored, never committed):</span>
+<span class="com"># DB_PASSWORD=supersecret123</span>
+
+<span class="com"># Load at RUN time, not build time — never touches an image layer:</span>
+docker run --env-file .env myapp
+
+<span class="com"># For real production: use your orchestrator's secret store instead of .env files —
+# Docker Swarm secrets, Kubernetes Secrets, or a vault (AWS Secrets Manager, HashiCorp Vault)
+# mounted as files or injected by the platform at container start.</span>
+
+<span class="com"># If a secret is genuinely needed at BUILD time (e.g. private PyPI index token),
+# use BuildKit's secret mount — never persisted in any layer or image history:</span>
+<span class="com"># syntax=docker/dockerfile:1</span>
+<span class="kw">RUN</span> --mount=type=secret,id=pip_token \
+    PIP_INDEX_URL=<span class="str">"https://token:$(cat /run/secrets/pip_token)@private.pypi.example/simple"</span> \
+    pip install --no-cache-dir -r requirements.txt
+
+<span class="com"># build with:</span>
+<span class="com"># docker build --secret id=pip_token,src=./pip_token.txt .</span></pre>
+    </div>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS</div>
+      <p><b>Trap — "isn't ENV good enough for secrets?":</b> the direct trap question. ENV values are baked into the image and readable by anyone with pull access via <code>docker history</code> or <code>docker inspect</code> — completely unsuitable for secrets, only appropriate for non-sensitive config.</p>
+      <p><b>Trap — thinking removing a secret in a later layer removes it:</b> a very common misconception — <code>RUN echo secret > file && rm file</code> across the SAME RUN instruction does remove it (single layer), but if the ENV/COPY/write happens in one layer and the delete happens in a LATER layer, the secret is still fully recoverable from the earlier layer's image history. Layers are immutable and cumulative.</p>
+      <p><b>Trap — env vars are visible to anything with container access:</b> even done "correctly" with <code>--env-file</code>, any process inside the container (and anyone who can <code>docker exec</code> or <code>docker inspect</code> a running container) can read env vars. For the highest-sensitivity secrets, mounted secret files with restricted permissions are stronger than env vars, since env vars can leak via crash logs, error reporting tools, or child process inheritance.</p>
+    </div>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Create a custom bridge network, run two containers on it, and prove name-based DNS works via <code>docker exec</code> and a curl/ping between them by name. Then create a named volume for a database container, kill and recreate the container, and confirm the data survives — versus a control run without a volume where it doesn't.</p>
+    </div>
+  </section>
+
+  <!-- 5. MULTI-STAGE BUILDS -->
+  <section class="section" id="sec-multistage">
+    <div class="eyebrow">Step 5 of 6</div>
+    <h2>Multi-stage Builds</h2>
+    <p class="subtitle">Separate build and runtime stages so your shipped image doesn't carry compilers, dev dependencies, or source you don't need at runtime.</p>
+
+    <div class="def">A multi-stage Dockerfile has multiple <code>FROM</code> instructions, each starting a new, independent stage. Later stages can selectively <code>COPY --from=&lt;stage&gt;</code> specific artifacts from earlier stages — the final image only contains what the last stage explicitly copies in. Everything from earlier stages (compilers, build tools, dev dependencies, cached wheel builds) is left behind, not included in the shipped image.</div>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-pane="ms-bad">❌ Single-stage, bloated</button>
+      <button class="tabbtn" data-pane="ms-good">✅ Multi-stage, minimal runtime</button>
+      <button class="tabbtn" data-pane="ms-trap">🎯 Trap</button>
+    </div>
+    <div class="tabpane active" id="ms-bad">
+      <span class="tag-bad">BAD — final image ships compilers + build tools it never needs at runtime</span>
+      <pre class="bad"><span class="kw">FROM</span> python:3.12                       <span class="com"># full image, not slim, ~900MB+</span>
+
+<span class="kw">WORKDIR</span> /app
+<span class="kw">RUN</span> apt-get update && apt-get install -y gcc libpq-dev build-essential
+<span class="com"># gcc/build-essential needed to compile native deps like psycopg2, cryptography</span>
+<span class="kw">COPY</span> requirements.txt .
+<span class="kw">RUN</span> pip install -r requirements.txt
+<span class="kw">COPY</span> . .
+
+<span class="kw">CMD</span> [<span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>]
+<span class="com"># Final image still contains: gcc, build-essential, apt package cache, and every
+# compiled .o/.c intermediate file — none of which are needed to just RUN the app</span></pre>
+    </div>
+    <div class="tabpane" id="ms-good">
+      <span class="tag-good">GOOD — build stage discarded, only installed packages + source shipped</span>
+      <pre class="good"><span class="com"># ---------- Stage 1: build (needs compilers for native wheels) ----------</span>
+<span class="kw">FROM</span> python:3.12 <span class="kw">AS</span> builder
+
+<span class="kw">WORKDIR</span> /app
+<span class="kw">RUN</span> apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+<span class="kw">COPY</span> requirements.txt .
+<span class="com"># --user installs into /root/.local, making it trivial to copy just the packages out</span>
+<span class="kw">RUN</span> pip install --no-cache-dir --user -r requirements.txt
+
+<span class="com"># ---------- Stage 2: runtime — no compilers, no build tools ----------</span>
+<span class="kw">FROM</span> python:3.12-slim
+
+<span class="kw">RUN</span> useradd --create-home appuser
+<span class="kw">WORKDIR</span> /app
+
+<span class="com"># Pull ONLY the installed Python packages from the build stage, not gcc/build-essential</span>
+<span class="kw">COPY</span> --from=builder /root/.local /home/appuser/.local
+<span class="kw">COPY</span> --chown=appuser:appuser . .
+
+<span class="kw">ENV</span> PATH=/home/appuser/.local/bin:<span class="flag">$PATH</span>
+<span class="kw">USER</span> appuser
+<span class="kw">EXPOSE</span> 8000
+<span class="kw">CMD</span> [<span class="str">"uvicorn"</span>, <span class="str">"app.main:app"</span>, <span class="str">"--host"</span>, <span class="str">"0.0.0.0"</span>, <span class="str">"--port"</span>, <span class="str">"8000"</span>]
+<span class="com"># Final image never contained gcc, build-essential, or intermediate compiler
+# artifacts — only what's needed to RUN the app. Often 60-80% smaller.</span></pre>
+    </div>
+    <div class="tabpane" id="ms-trap">
+      <div class="trap">
+        <div class="head">⚠ INTERVIEWER TRAPS</div>
+        <p><b>Trap — "why not just apt-get remove gcc after installing, in the same stage?":</b> a natural-sounding shortcut that doesn't fully work — even removing it afterward in a later RUN leaves it present in the earlier layer's history (same "layers are immutable" trap as secrets), and the pip cache/compiled build artifacts from the compile step still linger. Multi-stage builds solve this properly because the final stage is a genuinely separate image — earlier stages aren't included at all, not even in history.</p>
+        <p><b>Trap — forgetting to also slim the final stage's base image:</b> multi-stage builds and slim base images are complementary, not substitutes — using <code>python:3.12</code> (full) for the final runtime stage instead of <code>python:3.12-slim</code> still leaves unnecessary OS packages in the shipped image even though build tools were separated out.</p>
+        <p><b>Trap — compiled binary languages (Go, Rust) is the strongest case, and interviewers know it:</b> for a Go service you can build in a full <code>golang</code> image and copy just the compiled static binary into a <code>scratch</code> or <code>distroless</code> final stage — resulting in images as small as 5-15MB. Python can't go quite that far (it still needs the interpreter/shared libs at runtime), but the same "separate what builds it from what runs it" principle is exactly why the builder/runtime split above still saves so much space.</p>
+      </div>
+    </div>
+
+    <span class="tag-cmd">USEFUL COMMANDS FOR MULTI-STAGE</span>
+    <pre class="cmd">docker build --target builder -t myapp:debug .
+<span class="com"># build and stop at a specific named stage — useful for debugging the build stage
+# without going through the full multi-stage pipeline</span>
+
+docker build -t myapp:prod .
+<span class="com"># default: builds through ALL stages, final image = last stage only</span></pre>
+
+    <div class="practice">
+      <div class="head">TRY IT</div>
+      <p>Take a compiled-language "hello world" (Go is easiest) or a TypeScript/Java project, write a multi-stage Dockerfile: build stage with full toolchain, runtime stage with just the artifact on a minimal base. Compare final image size against a single-stage equivalent using <code>docker images</code>.</p>
+    </div>
+  </section>
+
+  <!-- 6. CAPSTONE -->
+  <section class="section" id="sec-capstone">
+    <div class="eyebrow">Step 6 of 6 — apply everything</div>
+    <h2>Capstone: Containerize Your Backend App</h2>
+    <p class="subtitle">A production-ready Dockerfile end to end, combining every concept above. Worked example: a Python/FastAPI backend — adapt the same structure to your actual stack.</p>
+
+    <span class="tag-good">FULL PRODUCTION DOCKERFILE — annotated</span>
+    <pre class="good"><span class="com"># syntax=docker/dockerfile:1</span>
+
+<span class="com"># ---------- Stage 1: build dependencies (may need compilers for native packages) ----------</span>
+<span class="kw">FROM</span> python:3.12-slim <span class="kw">AS</span> builder
+
+<span class="kw">WORKDIR</span> /app
+
+<span class="com"># System build deps ONLY in this stage — never reach the final image</span>
+<span class="kw">RUN</span> apt-get update && apt-get install -y --no-install-recommends \
+    gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+<span class="com"># Copy dependency manifest FIRST — maximizes cache hits on rebuilds</span>
+<span class="kw">COPY</span> requirements.txt .
+<span class="kw">RUN</span> pip install --no-cache-dir --user -r requirements.txt
+
+<span class="com"># ---------- Stage 2: runtime — minimal, no compilers, no build tools ----------</span>
+<span class="kw">FROM</span> python:3.12-slim
+
+<span class="com"># Create a non-root user — never run production containers as root</span>
+<span class="kw">RUN</span> useradd --create-home appuser
+<span class="kw">WORKDIR</span> /app
+
+<span class="com"># Pull ONLY the installed Python packages from the build stage, not the compilers</span>
+<span class="kw">COPY</span> --from=builder /root/.local /home/appuser/.local
+
+<span class="com"># Copy source LAST — this is the layer that changes on every commit</span>
+<span class="kw">COPY</span> --chown=appuser:appuser . .
+
+<span class="kw">ENV</span> PATH=/home/appuser/.local/bin:<span class="flag">$PATH</span> \
+    PYTHONUNBUFFERED=1
+
+<span class="kw">USER</span> appuser
+
+<span class="com"># Document the port (does NOT publish it — that's docker run -p)</span>
+<span class="kw">EXPOSE</span> 8000
+
+<span class="com"># Let the orchestrator know when this container is actually healthy</span>
+<span class="kw">HEALTHCHECK</span> --interval=30s --timeout=3s --start-period=5s \
+  CMD python -c <span class="str">"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"</span> || exit 1
+
+<span class="com"># Use exec form so the process is PID 1 and receives signals directly (proper SIGTERM handling)</span>
+<span class="kw">CMD</span> [<span class="str">"gunicorn"</span>, <span class="str">"-w"</span>, <span class="str">"4"</span>, <span class="str">"-k"</span>, <span class="str">"uvicorn.workers.UvicornWorker"</span>, \
+     <span class="str">"-b"</span>, <span class="str">"0.0.0.0:8000"</span>, <span class="str">"app.main:app"</span>]</pre>
+
+    <span class="tag-cmd">SUPPORTING FILES</span>
+    <pre class="cmd"><span class="com"># .dockerignore — critical for both build speed AND security</span>
+.git
+.env
+__pycache__/
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+venv/
+.venv/
+*.egg-info/
+.coverage
+htmlcov/
+*.md
+.vscode/
+.idea/
+<span class="com"># Without this, `COPY . .` can accidentally bake secrets (.env) or bloat
+# the build context with .git history — every file gets sent to the Docker daemon
+# even ones later excluded by COPY patterns, slowing every single build</span></pre>
+
+    <span class="tag-cmd">BUILD, RUN, VERIFY — the full local workflow</span>
+    <pre class="cmd">docker build -t mybackend:1.0.0 .
+
+docker network create app-net
+docker run -d --name db --network app-net \
+  -v pgdata:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD_FILE=/run/secrets/db_password \
+  postgres:16
+
+docker run -d --name api --network app-net \
+  -p 8080:8000 \
+  --env-file .env \
+  --restart unless-stopped \
+  mybackend:1.0.0
+
+<span class="com"># verify</span>
+docker ps
+docker logs -f api
+curl localhost:8080/health
+docker exec -it api sh
+docker stats api</pre>
+
+    <div class="trap">
+      <div class="head">⚠ INTERVIEWER TRAPS — capstone-level, where it all comes together</div>
+      <p><b>Trap — missing .dockerignore entirely:</b> one of the most common real-world gaps. Without it, <code>COPY . .</code> sends your entire local directory (including <code>.git</code>, local <code>.env</code> with real secrets, <code>.venv</code>, <code>__pycache__</code>) to the Docker build context — slower builds and a real security risk if any of that ends up copied into a layer.</p>
+      <p><b>Trap — running as root because it "just works":</b> the single most common production security gap interviewers probe for. If your Dockerfile never has a <code>USER</code> instruction, the container runs as root by default — a container breakout then grants root on the host's shared kernel. Always create and switch to a non-root user in the final stage.</p>
+      <p><b>Trap — no HEALTHCHECK:</b> without it, orchestrators (Kubernetes, Swarm, even <code>docker run --restart</code>) only know if the process crashed, not if it's actually serving traffic correctly (e.g. stuck, deadlocked, DB connection lost). A "the container is running but the app is unresponsive" scenario is invisible without a real healthcheck endpoint.</p>
+      <p><b>Trap — shell form CMD instead of exec form:</b> <code>CMD gunicorn ...</code> (shell form) runs the process as a child of <code>/bin/sh -c</code>, so PID 1 is the shell, not your app — signals like SIGTERM sent by <code>docker stop</code> may not reach your actual application process, causing ungraceful kills after the timeout. <code>CMD ["gunicorn", ...]</code> (exec form, JSON array syntax) makes your app PID 1 directly.</p>
+      <p><b>Trap — forgetting <code>--restart</code> policy:</b> without one, a crashed container just stays dead until someone notices — <code>--restart unless-stopped</code> (or orchestrator-level restart policies) is expected in any "production-ready" answer.</p>
+    </div>
+
+    <h3>Self-check before you'd call this "production ready"</h3>
+    <ul class="checklist">
+      <li>Multi-stage build separating build tools from runtime</li>
+      <li>Slim/minimal base image for the final stage</li>
+      <li>Dependency files copied and installed before source code (cache order)</li>
+      <li>.dockerignore excluding .git, .env, .venv/__pycache__, local caches</li>
+      <li>Non-root USER in the final stage</li>
+      <li>No secrets in ENV/ARG/layers — injected via --env-file or a secret store at runtime</li>
+      <li>EXPOSE documents the port; actual publishing via -p at run time</li>
+      <li>HEALTHCHECK defined so orchestrators can detect a truly broken app, not just a dead process</li>
+      <li>Exec-form CMD so the app is PID 1 and receives signals correctly</li>
+      <li>Explicit image tags (semver + commit SHA) — never relying on :latest in deploys</li>
+      <li>Named volume for any stateful service (databases, uploads)</li>
+      <li>Custom bridge network so services resolve each other by name, not hardcoded IP</li>
+      <li>Resource limits set (--memory, --cpus) so one container can't starve the host</li>
+      <li>You can explain, without notes, what dockerd/containerd/runc each do and why the shim exists</li>
+    </ul>
+
+    <div class="practice">
+      <div class="head">TRY IT — the real assignment</div>
+      <p>Take your actual backend project. Write its production Dockerfile from scratch against this checklist without looking back at the example — then diff your result against the annotated Dockerfile above and identify exactly which items you missed. Those gaps are your real study list.</p>
+    </div>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section class="section" id="sec-cheat">
+    <div class="eyebrow">Quick recall — before you go in</div>
+    <h2>Command &amp; Concept Cheat Sheet</h2>
+
+    <h3>Commands by category</h3>
+    <table>
+      <tr><th>Category</th><th>Commands</th></tr>
+      <tr><td class="pat">Build</td><td>docker build -t name:tag . · docker build --target stage . · docker history · docker image inspect</td></tr>
+      <tr><td class="pat">Run</td><td>docker run -d --name x -p host:container -v vol:/path --network net --env-file .env image</td></tr>
+      <tr><td class="pat">Inspect</td><td>docker ps -a · docker logs -f · docker exec -it sh · docker inspect · docker stats · docker top · docker diff</td></tr>
+      <tr><td class="pat">Networks</td><td>docker network create/ls/inspect/connect</td></tr>
+      <tr><td class="pat">Volumes</td><td>docker volume create/ls/inspect/rm/prune</td></tr>
+      <tr><td class="pat">Cleanup</td><td>docker rm -f · docker rmi · docker system df · docker system prune</td></tr>
+    </table>
+
+    <h3>Architecture &amp; internals — one-line answers</h3>
+    <table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td class="pat">Who actually creates the container?</td><td>dockerd → containerd → containerd-shim → runc (makes the namespace/cgroup syscalls, execs the process, then exits; shim stays alive).</td></tr>
+      <tr><td class="pat">Container vs VM?</td><td>Container = a regular process isolated via namespaces (view) + cgroups (limits) on the SAME host kernel. VM = full separate kernel under a hypervisor.</td></tr>
+      <tr><td class="pat">What isolates a container's process tree/network/filesystem?</td><td>Linux namespaces — PID, NET, MNT, UTS, IPC, USER — one per isolated resource type.</td></tr>
+      <tr><td class="pat">What stops a container from starving the host?</td><td>cgroups — kernel-enforced CPU/memory/IO limits, configured by Docker, enforced by the kernel.</td></tr>
+      <tr><td class="pat">How are image layers actually stored/shared?</td><td>Union filesystem (OverlayFS) stacks read-only layers + one writable layer per container; copy-on-write means a write copies the file up before modifying it.</td></tr>
+      <tr><td class="pat">Why doesn't deleting a file shrink the image?</td><td>OverlayFS writes a "whiteout" marker in the writable layer to hide it — the read-only layer underneath is untouched.</td></tr>
+      <tr><td class="pat">How does -p actually work?</td><td>Docker inserts an iptables DNAT rule routing host:port traffic through a veth pair into the container's network namespace.</td></tr>
+      <tr><td class="pat">Are namespaces a full security sandbox?</td><td>No — they isolate visibility, not enforce hardened security. Real isolation = namespaces + cgroups + dropped capabilities + seccomp + non-root.</td></tr>
+    </table>
+
+    <h3>One-line answers to the questions most likely to be asked directly</h3>
+    <table>
+      <tr><th>Question</th><th>Answer</th></tr>
+      <tr><td class="pat">Image vs container?</td><td>Image = read-only template/layers. Container = running instance with a writable layer on top.</td></tr>
+      <tr><td class="pat">Why does my rebuild reinstall all deps?</td><td>Source copied before dependency install — invalidates the install layer on every code change. Copy manifests first.</td></tr>
+      <tr><td class="pat">EXPOSE vs -p?</td><td>EXPOSE documents intent only. -p actually publishes the port to the host.</td></tr>
+      <tr><td class="pat">Bind mount vs named volume?</td><td>Bind mount = host path, dev convenience. Named volume = Docker-managed, portable, correct for prod persistence.</td></tr>
+      <tr><td class="pat">Why doesn't my ENV secret feel safe?</td><td>Baked into image layers, readable via docker history/inspect. Use --env-file at runtime or a secrets manager.</td></tr>
+      <tr><td class="pat">Why is multi-stage smaller?</td><td>Only the final stage's COPY --from artifacts ship; build tools/dev deps from earlier stages are discarded entirely.</td></tr>
+      <tr><td class="pat">exec vs attach?</td><td>exec = new process, safe to exit. attach = connects to PID 1, exiting can kill the main process.</td></tr>
+      <tr><td class="pat">Why can't containers reach each other by name?</td><td>Default bridge network has no DNS between containers. Create a custom network for name-based resolution.</td></tr>
+    </table>
+
+    <div class="def" style="margin-top:10px;">
+      <b>Meta-trap across this whole guide:</b> almost every trap above is really the same lesson wearing a different hat — <i>Docker layers are immutable and cumulative</i>. It explains cache invalidation, why secrets can't be "deleted" in a later layer, why cleanup must happen in the same RUN as the install, and why multi-stage builds work at all. If you understand that one fact deeply, most Docker interview questions become derivable rather than memorized.
+    </div>
+  </section>
+
+  <footer class="foot"></footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click',()=>{
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('sec-'+item.dataset.section).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+document.querySelectorAll('.tabs').forEach(tabgroup=>{
+  tabgroup.querySelectorAll('.tabbtn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const parent = btn.closest('.section');
+      tabgroup.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+      parent.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      parent.querySelector('#'+btn.dataset.pane).classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>
